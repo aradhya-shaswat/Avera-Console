@@ -1,5 +1,5 @@
 import { filterArtifactIntervals, ANALYTICS_VERSION } from "./heart-rate";
-import type { HrvMetrics } from "@/lib/contracts/measurement";
+import type { PrvMetrics } from "@/lib/contracts/measurement";
 
 export { ANALYTICS_VERSION };
 
@@ -30,7 +30,15 @@ export function normalizeHrv(
   rmssd: number,
   personalBaseline: { mean: number; sd: number } | null
 ): number | null {
-  if (!personalBaseline || personalBaseline.sd === 0) return null;
+  if (
+    !Number.isFinite(rmssd) ||
+    !personalBaseline ||
+    !Number.isFinite(personalBaseline.mean) ||
+    !Number.isFinite(personalBaseline.sd) ||
+    personalBaseline.sd <= 0
+  ) {
+    return null;
+  }
   return (rmssd - personalBaseline.mean) / personalBaseline.sd;
 }
 
@@ -38,10 +46,11 @@ export function classifyHrvTrend(
   recent: number[],
   windowDays: number = 7
 ): "improving" | "stable" | "declining" | "insufficient" {
-  if (recent.length < windowDays) return "insufficient";
-  const half = Math.floor(recent.length / 2);
-  const firstHalf = recent.slice(0, half);
-  const secondHalf = recent.slice(half);
+  const valid = recent.filter(Number.isFinite);
+  if (valid.length < windowDays) return "insufficient";
+  const half = Math.floor(valid.length / 2);
+  const firstHalf = valid.slice(0, half);
+  const secondHalf = valid.slice(half);
   const avg = (arr: number[]) => arr.reduce((s, v) => s + v, 0) / arr.length;
   const delta = avg(secondHalf) - avg(firstHalf);
   const threshold = 2;
@@ -50,11 +59,13 @@ export function classifyHrvTrend(
   return "stable";
 }
 
-export function computeOvernightHrv(
-  hrvSamples: HrvMetrics[]
+export function computeOvernightPrv(
+  prvSamples: PrvMetrics[]
 ): number | null {
-  if (hrvSamples.length === 0) return null;
-  const rmssdValues = hrvSamples.map((h) => h.rmssd);
+  const rmssdValues = prvSamples
+    .map((h) => h.rmssd)
+    .filter((v) => Number.isFinite(v) && v > 0);
+  if (rmssdValues.length === 0) return null;
   const median = [...rmssdValues].sort((a, b) => a - b);
   const mid = Math.floor(median.length / 2);
   return median.length % 2 === 0
@@ -62,3 +73,5 @@ export function computeOvernightHrv(
     : median[mid];
 }
 
+/** @deprecated use computeOvernightPrv */
+export const computeOvernightHrv = computeOvernightPrv;

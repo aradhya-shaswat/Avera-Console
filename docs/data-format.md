@@ -11,11 +11,13 @@ export interface BaseRecord {
   id: string; // UUID v4
   timestamp: number; // Epoch milliseconds (UTC)
   deviceId: string; // Device or simulator identifier
-  source: "simulator" | "ble" | "manual" | "imported";
+  source: "simulator" | "ble" | "usb_serial" | "wifi" | "manual" | "imported";
   algorithmVersion?: string;
   quality?: "excellent" | "good" | "fair" | "poor" | "invalid";
 }
 ```
+
+> **Note on TMP117 Temperature Semantics:** `SkinTemperatureRecord` from the AVERA V2 TMP117 sensor reflects **sensor / skin-contact temperature** (subject to enclosure thermal inertia and ambient coupling), **not** clinical core body temperature. `AmbientTemperatureRecord` (`source: "serial"`, DHT11) remains strictly isolated in its own store.
 
 ## Primary Telemetry Payloads
 

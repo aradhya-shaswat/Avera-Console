@@ -8,6 +8,7 @@ import {
   jsonb,
   uuid,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -94,11 +95,16 @@ export const sleepSessions = pgTable(
     startAt: timestamp("start_at").notNull(),
     endAt: timestamp("end_at").notNull(),
     durationMinutes: integer("duration_minutes").notNull(),
+    inBedMinutes: integer("in_bed_minutes"),
     lightMinutes: integer("light_minutes").notNull(),
     deepMinutes: integer("deep_minutes").notNull(),
     remMinutes: integer("rem_minutes").notNull(),
     awakeMinutes: integer("awake_minutes").notNull(),
+    cycles: integer("cycles"),
     stages: jsonb("stages"),
+    avgHrDuringSleep: integer("avg_hr_during_sleep"),
+    avgHrvDuringSleep: real("avg_hrv_during_sleep"),
+    respiratoryDisturbanceIndex: real("respiratory_disturbance_index"),
     source: text("source").notNull(),
     isEstimate: boolean("is_estimate").default(false).notNull(),
     algorithmVersion: text("algorithm_version"),
@@ -124,12 +130,61 @@ export const activitySessions = pgTable(
     avgHr: integer("avg_hr"),
     maxHr: integer("max_hr"),
     hrZones: jsonb("hr_zones"),
+    kilojoules: real("kilojoules"),
     source: text("source").notNull(),
     algorithmVersion: text("algorithm_version"),
     syncedAt: timestamp("synced_at").defaultNow().notNull(),
     localVersion: integer("local_version").notNull().default(1),
   },
   (t) => [index("activity_user_time_idx").on(t.userId, t.startAt)]
+);
+
+export const spo2Records = pgTable(
+  "spo2_records",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    deviceId: text("device_id").notNull(),
+    percent: real("percent").notNull(),
+    confidence: real("confidence"),
+    quality: text("quality"),
+    isEstimate: boolean("is_estimate").default(true).notNull(),
+    source: text("source").notNull(),
+    algorithmVersion: text("algorithm_version"),
+    recordedAt: timestamp("recorded_at").notNull(),
+    syncedAt: timestamp("synced_at").defaultNow().notNull(),
+    localVersion: integer("local_version").notNull().default(1),
+  },
+  (t) => [
+    index("spo2_user_time_idx").on(t.userId, t.recordedAt),
+    index("spo2_device_idx").on(t.deviceId),
+  ]
+);
+
+export const skinTemperatureRecords = pgTable(
+  "skin_temperature_records",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    deviceId: text("device_id").notNull(),
+    celsius: real("celsius").notNull(),
+    deviationFromBaseline: real("deviation_from_baseline"),
+    isEstimate: boolean("is_estimate").default(true).notNull(),
+    quality: text("quality"),
+    source: text("source").notNull().default("ble"),
+    algorithmVersion: text("algorithm_version"),
+    recordedAt: timestamp("recorded_at").notNull(),
+    syncedAt: timestamp("synced_at").defaultNow().notNull(),
+    localVersion: integer("local_version").notNull().default(1),
+  },
+  (t) => [
+    index("skin_temp_user_time_idx").on(t.userId, t.recordedAt),
+    index("skin_temp_device_idx").on(t.deviceId),
+  ]
 );
 
 export const dailySummaries = pgTable(
@@ -143,18 +198,25 @@ export const dailySummaries = pgTable(
     date: text("date").notNull(),
     recoveryScore: integer("recovery_score"),
     strain: real("strain"),
+    activityIndex: real("activity_index"),
+    stepCount: integer("step_count"),
+    activeMinutes: integer("active_minutes"),
     restingHr: integer("resting_hr"),
     overnightHrv: real("overnight_hrv"),
+    overnightPrvRmssd: real("overnight_prv_rmssd"),
     sleepDurationMinutes: integer("sleep_duration_minutes"),
     avgSpO2: real("avg_spo2"),
     avgTemperatureDeviation: real("avg_temperature_deviation"),
+    avgSkinTempCelsius: real("avg_skin_temp_celsius"),
     avgRespiratoryRate: real("avg_respiratory_rate"),
     algorithmVersion: text("algorithm_version"),
     generatedAt: timestamp("generated_at").notNull(),
     syncedAt: timestamp("synced_at").defaultNow().notNull(),
+    localVersion: integer("local_version").notNull().default(1),
   },
   (t) => [
     index("summary_user_date_idx").on(t.userId, t.date),
+    uniqueIndex("summary_user_device_date_idx").on(t.userId, t.deviceId, t.date),
   ]
 );
 

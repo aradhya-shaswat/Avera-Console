@@ -28,6 +28,7 @@ export function HrvTrendChart({
   data,
   baseline,
   height = "100%",
+  isSimulated = false,
   className,
 }: HrvTrendChartProps) {
   if (data.length === 0) {
@@ -38,23 +39,24 @@ export function HrvTrendChart({
           className
         )}
       >
-        No RMSSD samples recorded
+        {isSimulated ? "No simulated RMSSD samples yet" : "No genuine RMSSD samples recorded"}
       </div>
     );
   }
 
-  const avg =
-    baseline ??
-    Math.round(data.reduce((s, d) => s + d.rmssd, 0) / data.length);
-
   const chartData = data.map((d) => ({
     date: d.date.slice(5),
     rmssd: Math.round(d.rmssd * 10) / 10,
-    aboveBaseline: d.rmssd >= avg,
+    aboveBaseline: baseline !== undefined ? d.rmssd >= baseline : true,
   }));
 
   return (
-    <div className={cn("w-full h-full min-h-0", className)}>
+    <div className={cn("w-full h-full min-h-0 relative", className)}>
+      {isSimulated && (
+        <span className="absolute top-1 right-2 z-10 text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded border border-accent/40 text-accent bg-background/80">
+          Simulated
+        </span>
+      )}
       <ResponsiveContainer width="100%" height={height}>
         <BarChart
           data={chartData}
@@ -88,12 +90,14 @@ export function HrvTrendChart({
             labelStyle={{ color: "var(--color-muted)" }}
             formatter={(value) => [`${value ?? 0} ms`, "RMSSD"]}
           />
-          <ReferenceLine
-            y={avg}
-            stroke="var(--color-muted)"
-            strokeDasharray="2 3"
-            strokeWidth={1}
-          />
+          {baseline !== undefined && (
+            <ReferenceLine
+              y={baseline}
+              stroke="var(--color-muted)"
+              strokeDasharray="2 3"
+              strokeWidth={1}
+            />
+          )}
           <Bar
             dataKey="rmssd"
             radius={[2, 2, 0, 0]}

@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { computeStrain, computeDailyStrain, computeHrZoneDistribution } from "@/lib/analytics/activity";
+import {
+  computeStrain,
+  computeDailyStrain,
+  computeHrZoneDistribution,
+  computeAccelMagnitude,
+  classifyActivityIntensity,
+  isStill,
+  computeActivityIndex,
+  estimateStepCount,
+} from "@/lib/analytics/activity";
 import type { ActivitySession } from "@/lib/contracts/activity";
 
 function makeSession(strain: number): ActivitySession {
@@ -66,4 +75,71 @@ describe("computeHrZoneDistribution", () => {
     expect(populated.length).toBeGreaterThan(0);
   });
 });
+
+describe("computeAccelMagnitude", () => {
+  it("calculates 3-axis Euclidean norm correctly", () => {
+    expect(computeAccelMagnitude(0, 0, 0)).toBe(0);
+    expect(computeAccelMagnitude(1, 0, 0)).toBe(1);
+    expect(computeAccelMagnitude(0, 0.98, 0)).toBeCloseTo(0.98, 2);
+  });
+});
+
+describe("classifyActivityIntensity", () => {
+  it("classifies sedentary, light, moderate, vigorous", () => {
+    expect(classifyActivityIntensity(0.001)).toBe("sedentary");
+    expect(classifyActivityIntensity(0.02)).toBe("light");
+    expect(classifyActivityIntensity(0.15)).toBe("moderate");
+    expect(classifyActivityIntensity(0.5)).toBe("vigorous");
+  });
+});
+
+describe("isStill", () => {
+  it("returns true only below threshold", () => {
+    expect(isStill(0.005)).toBe(true);
+    expect(isStill(0.05)).toBe(false);
+  });
+});
+
+describe("computeActivityIndex", () => {
+  it("returns 0 for zero active minutes", () => {
+    expect(
+      computeActivityIndex({
+        activeMinutes: 0,
+        sedentaryMinutes: 100,
+        lightMinutes: 0,
+        moderateMinutes: 0,
+        vigorousMinutes: 0,
+      })
+    ).toBe(0);
+  });
+
+  it("caps score at 100", () => {
+    expect(
+      computeActivityIndex({
+        activeMinutes: 120,
+        sedentaryMinutes: 200,
+        lightMinutes: 60,
+        moderateMinutes: 60,
+        vigorousMinutes: 60,
+      })
+    ).toBe(100);
+  });
+});
+
+describe("estimateStepCount", () => {
+  it("returns 0 for too few samples", () => {
+    expect(estimateStepCount([1, 1, 1])).toBe(0);
+  });
+
+  it("estimates step count for periodic movement", () => {
+    // Generate simulated periodic 1Hz walking signal (50 samples per second)
+    const samples: number[] = [];
+    for (let i = 0; i < 200; i++) {
+      samples.push(1.0 + 0.3 * Math.sin((i / 50) * 2 * Math.PI));
+    }
+    const steps = estimateStepCount(samples);
+    expect(steps).toBeGreaterThan(0);
+  });
+});
+
 

@@ -1,5 +1,8 @@
 import { Sidebar } from "@/components/layout/sidebar";
+import { MobileHeader } from "@/components/layout/mobile-header";
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { AuthGuard } from "@/components/auth/auth-guard";
+import { SyncProvider } from "@/components/sync/sync-provider";
 
 export default function DashboardLayout({
   children,
@@ -8,12 +11,18 @@ export default function DashboardLayout({
 }) {
   return (
     <AuthGuard>
-      <div className="flex h-screen w-screen overflow-hidden bg-background">
-        <Sidebar />
-        <main className="flex-1 h-screen overflow-hidden bg-background flex flex-col">
-          {children}
-        </main>
-      </div>
+      <SyncProvider>
+        <div className="flex h-screen w-screen overflow-hidden bg-background">
+          <Sidebar />
+          <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+            <MobileHeader />
+            <main className="flex-1 overflow-y-auto md:overflow-hidden min-h-0">
+              {children}
+            </main>
+            <MobileNav />
+          </div>
+        </div>
+      </SyncProvider>
     </AuthGuard>
   );
 }

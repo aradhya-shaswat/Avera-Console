@@ -43,9 +43,12 @@ export async function GET() {
       profile,
     });
   } catch (error) {
-    console.error("Profile GET error:", error);
+    console.error(
+      "Profile GET error:",
+      error instanceof Error ? error.message : "Database error"
+    );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Failed to fetch profile" },
+      { error: "Failed to fetch profile" },
       { status: 500 }
     );
   }
@@ -99,9 +102,12 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({ profile: updated });
   } catch (error) {
-    console.error("Profile PATCH error:", error);
+    console.error(
+      "Profile PATCH error:",
+      error instanceof Error ? error.message : "Database error"
+    );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Failed to update profile" },
+      { error: "Failed to update profile" },
       { status: 500 }
     );
   }

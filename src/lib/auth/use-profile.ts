@@ -75,15 +75,23 @@ function setCachedUser(user: CachedUser | null) {
 
 export function useUserProfile() {
   const { data: session, isPending: isAuthPending } = useSession();
-  const [profile, setProfile] = useState<UserProfile | null>(() => getCachedProfile());
-  const [cachedUser, setCachedUserLocal] = useState<CachedUser | null>(() => getCachedUser());
-  const [hasResolvedInitialAuth, setHasResolvedInitialAuth] = useState(() => {
-    const cp = getCachedProfile();
-    const cu = getCachedUser();
-    return !!(cp && cu && cp.onboardingCompleted);
-  });
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [cachedUser, setCachedUserLocal] = useState<CachedUser | null>(null);
+  const [hasResolvedInitialAuth, setHasResolvedInitialAuth] = useState(false);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Do not mark auth resolved from document.cookie alone, because Neon Auth session cookies are HttpOnly.
+  useEffect(() => {
+    const cp = getCachedProfile();
+    const cu = getCachedUser();
+    if (cp) setProfile(cp);
+    if (cu) setCachedUserLocal(cu);
+
+    if (cp && cu && cp.onboardingCompleted) {
+      setHasResolvedInitialAuth(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (session?.user) {
@@ -96,7 +104,7 @@ export function useUserProfile() {
       };
       setCachedUserLocal(u);
       setCachedUser(u);
-    } else if (!isAuthPending && session === null) {
+    } else if (!isAuthPending && !session?.user) {
       setCachedUserLocal(null);
       setCachedUser(null);
       setCachedProfile(null);

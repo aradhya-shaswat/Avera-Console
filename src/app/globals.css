@@ -45,8 +45,8 @@
   --color-quality-fair: #C7AD79;
   --color-quality-poor: #B94A3A;
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-poppins), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-mono), monospace;
   --font-display: "Libre Caslon Display", "Libre Caslon Text", "Georgia", serif;
   --font-serif: "Libre Caslon Display", "Georgia", serif;
 
@@ -165,3 +165,17 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-muted);
 }
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 0.8s linear infinite !important;
+}
+

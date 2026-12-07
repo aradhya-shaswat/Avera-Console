@@ -4,7 +4,8 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, authClient, useSession, emailOtp } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
-import { Mail, Check, RefreshCw, ArrowLeft } from "lucide-react";
+import { Mail, Check, RefreshCw, ArrowLeft, Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 
 function LoginForm() {
   const router = useRouter();
@@ -199,10 +200,10 @@ function LoginForm() {
     }
   }
 
-  if (isSessionLoading) {
+  if (session?.user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background select-none p-6">
-        <div className="h-6 w-6 rounded-full border-2 border-muted border-t-foreground animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -275,7 +276,7 @@ function LoginForm() {
               >
                 {isVerifyingOtp ? (
                   <>
-                    <div className="h-3.5 w-3.5 rounded-full border-2 border-background border-t-transparent animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     Verifying...
                   </>
                 ) : (
@@ -328,7 +329,7 @@ function LoginForm() {
               className="w-full flex items-center justify-center gap-3 h-12 px-4 rounded bg-surface-raised border border-border hover:border-foreground/40 hover:bg-surface-raised/80 transition-all font-mono text-sm text-foreground disabled:opacity-50 cursor-pointer"
             >
               {isGoogleLoading ? (
-                <div className="h-4 w-4 rounded-full border-2 border-muted border-t-foreground animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin text-foreground" />
               ) : (
                 <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
                   <path
@@ -430,13 +431,18 @@ function LoginForm() {
                 <button
                   type="submit"
                   disabled={isEmailLoading}
-                  className="w-full h-10 rounded bg-foreground text-background font-mono text-xs uppercase tracking-wider hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer font-medium"
+                  className="w-full h-10 rounded bg-foreground text-background font-mono text-xs uppercase tracking-wider hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer font-medium flex items-center justify-center gap-1.5"
                 >
-                  {isEmailLoading
-                    ? "Processing..."
-                    : isSignUp
-                    ? "Create Account"
-                    : "Sign In"}
+                  {isEmailLoading ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Processing...
+                    </>
+                  ) : isSignUp ? (
+                    "Create Account"
+                  ) : (
+                    "Sign In"
+                  )}
                 </button>
 
                 <div className="flex justify-between items-center text-xs font-mono pt-1 text-muted">
@@ -475,7 +481,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-background select-none p-6">
-          <div className="h-6 w-6 rounded-full border-2 border-muted border-t-foreground animate-spin" />
+          <Spinner size="md" />
         </div>
       }
     >

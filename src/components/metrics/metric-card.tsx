@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
+import type { ProvenanceStatus } from "@/lib/contracts/provenance";
 
 type TrendDirection = "up" | "down" | "neutral" | "unknown";
 
@@ -13,6 +14,9 @@ interface MetricReadoutProps {
   trendValue?: string;
   quality?: "excellent" | "good" | "fair" | "poor" | "invalid";
   isEstimate?: boolean;
+  isSimulated?: boolean;
+  isStale?: boolean;
+  provenanceStatus?: ProvenanceStatus;
   accentColor?: string;
   size?: "sm" | "md" | "lg" | "hero";
   className?: string;
@@ -38,6 +42,9 @@ export function MetricReadout({
   trendValue,
   quality,
   isEstimate,
+  isSimulated,
+  isStale,
+  provenanceStatus,
   accentColor,
   size = "md",
   className,
@@ -50,6 +57,12 @@ export function MetricReadout({
     hero: "text-6xl md:text-7xl lg:text-8xl",
   };
 
+  const isUnavailable =
+    value === "—" ||
+    value === "Unavailable" ||
+    provenanceStatus === "unavailable" ||
+    provenanceStatus === "invalid";
+
   return (
     <div className={cn("flex flex-col justify-between p-3 md:p-4 overflow-hidden", className)}>
       <div className="flex items-center justify-between gap-2 mb-1">
@@ -57,7 +70,39 @@ export function MetricReadout({
           {label}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
-          {isEstimate && (
+          {(isSimulated || provenanceStatus === "simulated") && (
+            <span
+              className="text-[10px] font-mono tracking-widest uppercase px-1 rounded border border-accent/40 text-accent"
+              title="Simulated Telemetry"
+            >
+              [SIM]
+            </span>
+          )}
+          {(isStale || provenanceStatus === "stale") && (
+            <span
+              className="text-[10px] font-mono tracking-widest uppercase px-1 rounded border border-quality-fair/40 text-quality-fair"
+              title="Measurement exceeded live freshness window"
+            >
+              [STALE]
+            </span>
+          )}
+          {provenanceStatus === "invalid" && (
+            <span
+              className="text-[10px] font-mono tracking-widest uppercase px-1 rounded border border-quality-poor/40 text-quality-poor"
+              title="Invalid sensor reading"
+            >
+              [INVALID]
+            </span>
+          )}
+          {provenanceStatus === "historical_hardware" && (
+            <span
+              className="text-[10px] font-mono tracking-widest uppercase text-muted/70"
+              title="Historical persisted measurement"
+            >
+              [HIST]
+            </span>
+          )}
+          {(isEstimate || provenanceStatus === "derived") && (
             <span className="text-[10px] font-mono tracking-widest uppercase text-muted/70">
               [EST]
             </span>
@@ -85,13 +130,13 @@ export function MetricReadout({
           className={cn(
             "font-numeric font-light tracking-tight leading-none text-foreground",
             valueSizes[size],
-            value === "—" && "text-muted/50",
+            isUnavailable && "text-muted/50",
             accentColor
           )}
         >
           {value}
         </span>
-        {unit && value !== "—" && (
+        {unit && !isUnavailable && (
           <span className="text-xs md:text-sm text-muted font-mono font-normal">
             {unit}
           </span>
@@ -128,14 +173,14 @@ export function MetricRow({ label, value, unit, className }: MetricRowProps) {
   return (
     <div
       className={cn(
-        "flex items-baseline justify-between py-1.5 border-b border-border-subtle text-xs md:text-sm font-mono",
+        "flex items-baseline justify-between py-1.5 border-b border-border-subtle text-xs md:text-sm font-mono gap-2",
         className
       )}
     >
-      <span className="text-muted tracking-wide truncate">{label}</span>
-      <div className="flex items-baseline gap-1.5 shrink-0">
-        <span className="font-numeric font-medium text-foreground">{value}</span>
-        {unit && <span className="text-[11px] text-muted">{unit}</span>}
+      <span className="text-muted tracking-wide shrink-0">{label}</span>
+      <div className="flex items-baseline gap-1.5 min-w-0 text-right truncate">
+        <span className="font-numeric font-medium text-foreground truncate">{value}</span>
+        {unit && <span className="text-[11px] text-muted shrink-0">{unit}</span>}
       </div>
     </div>
   );

@@ -3,13 +3,20 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { MetricRow } from "@/components/metrics/metric-card";
-import { cn } from "@/lib/utils";
-import { db } from "@/lib/db/client/dexie";
+import { cn, formatRelativeTime, localDateString } from "@/lib/utils";
 import { useUIStore } from "@/store";
 import { useUserProfile } from "@/lib/auth/use-profile";
 import { signOut } from "@/lib/auth/client";
-import { generateHistoricalHrvRmssd } from "@/lib/simulator/scenarios";
+import {
+  readPersistedDatasets,
+  filterAndValidateDatasets,
+  generateTelemetryJsonExport,
+  generateTelemetryCsvExport,
+  type ExportMetadata,
+} from "@/lib/export/telemetry-export";
 import { Minus, Plus, User, LogOut, Check, AlertCircle } from "lucide-react";
+import { useSyncStore } from "@/lib/sync/sync-store";
+import { syncPendingRecords } from "@/lib/sync/sync-client";
 
 type SettingsTab = "profile" | "baselines" | "appearance" | "storage" | "cloud";
 
@@ -103,8 +110,36 @@ export default function SettingsPage() {
 
   // Storage and Cloud states
   const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [exportIsError, setExportIsError] = useState(false);
+  const [includeSimulatorInExport, setIncludeSimulatorInExport] = useState(false);
+  const [exportStats, setExportStats] = useState<ExportMetadata | null>(null);
   const [cloudTestResult, setCloudTestResult] = useState<string | null>(null);
   const [isTestingCloud, setIsTestingCloud] = useState(false);
+  const { syncState, pendingCount, lastSyncedAt } = useSyncStore();
+  const [isSyncingNow, setIsSyncingNow] = useState(false);
+  const [manualSyncNotice, setManualSyncNotice] = useState<string | null>(null);
+
+  async function handleManualSync() {
+    setIsSyncingNow(true);
+    setManualSyncNotice(null);
+    try {
+      const res = await syncPendingRecords();
+      if (res.success) {
+        setManualSyncNotice(
+          res.syncedCount > 0
+            ? `Synced ${res.syncedCount} records to Neon PostgreSQL.`
+            : "All telemetry is up to date with cloud."
+        );
+      } else {
+        setManualSyncNotice(res.error || "Sync encountered an error.");
+      }
+    } catch (err) {
+      setManualSyncNotice(err instanceof Error ? err.message : "Sync failed.");
+    } finally {
+      setIsSyncingNow(false);
+      setTimeout(() => setManualSyncNotice(null), 4000);
+    }
+  }
 
   // Sync profile data to local state
   useEffect(() => {
@@ -172,10 +207,15 @@ export default function SettingsPage() {
   async function handleSignOut() {
     setIsLoggingOut(true);
     try {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("avera_user_profile_cache");
+        localStorage.removeItem("avera_auth_user_cache");
+      }
       await signOut();
-      router.replace("/login");
     } catch {
-      router.replace("/login");
+      // Ignore network errors on signout
+    } finally {
+      window.location.href = "/login";
     }
   }
 
@@ -197,130 +237,164 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleExportJson() {
-    try {
-      const hr = await db.heartRate.limit(500).toArray().catch(() => []);
-      const intervals = await db.pulseIntervals.limit(500).toArray().catch(() => []);
-      const sleep = await db.sleepSessions.limit(50).toArray().catch(() => []);
-      const hrvHistory = generateHistoricalHrvRmssd(14, 55);
+  useEffect(() => {
+    if (activeTab !== "storage") return;
+    let mounted = true;
+    readPersistedDatasets()
+      .then((raw) => {
+        if (!mounted) return;
+        const { metadata } = filterAndValidateDatasets(raw, {
+          includeSimulator: includeSimulatorInExport,
+        });
+        setExportStats(metadata);
+      })
+      .catch(() => {
+        if (mounted) setExportStats(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab, includeSimulatorInExport]);
 
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        application: "AVERA Console",
-        version: "1.0.0",
-        athlete: {
-          name: profile?.fullName || user?.name || "AVERA User",
-          username: profile?.username || "athlete",
-          email: profile?.email || user?.email || "",
-          accountStatus: "Active",
+  async function handleExportJson() {
+    setExportNotice(null);
+    setExportIsError(false);
+    try {
+      const parsedAge = parseInt(age, 10);
+      const parsedWeight = parseFloat(weight);
+      const parsedMaxHr = parseInt(maxHr, 10);
+      const parsedSleepGoal = parseFloat(sleepGoal);
+
+      const archive = await generateTelemetryJsonExport(
+        {
+          name: profile?.fullName ?? user?.name ?? null,
+          username: profile?.username ?? null,
+          email: profile?.email ?? user?.email ?? null,
           baselines: {
-            age: profile?.age || parseInt(age) || 28,
-            weightKg: profile?.weightKg || parseFloat(weight) || 72,
-            maxHeartRateBpm: profile?.maxHr || parseInt(maxHr) || 188,
-            sleepGoalHours: profile?.sleepGoalHours || parseFloat(sleepGoal) || 8.0,
+            age: profile?.age ?? (Number.isFinite(parsedAge) ? parsedAge : null),
+            weightKg: profile?.weightKg ?? (Number.isFinite(parsedWeight) ? parsedWeight : null),
+            maxHeartRateBpm:
+              profile?.maxHr ?? (Number.isFinite(parsedMaxHr) ? parsedMaxHr : null),
+            sleepGoalHours:
+              profile?.sleepGoalHours ??
+              (Number.isFinite(parsedSleepGoal) ? parsedSleepGoal : null),
           },
         },
-        currentMetrics: {
-          recoveryScore: 66,
-          recoveryClassification: "Optimal",
-          overnightHrvRmssd: 62,
-          restingHeartRateBpm: 54,
-          sleepScore: 83,
-          sleepDurationMinutes: 462,
-          sleepDurationFormatted: "7h 42m",
-          dayStrain: 13.8,
-          targetStrainRange: "10.0 - 14.0",
-          bloodOxygenPercent: 98,
-          respiratoryRateRpm: 14.2,
-          skinTemperatureDeltaCelsius: 0.2,
-        },
-        sleepArchitecture: {
-          deepSleepMinutes: 98,
-          remSleepMinutes: 112,
-          lightSleepMinutes: 218,
-          awakeMinutes: 34,
-          sleepEfficiencyPercent: 91,
-        },
-        hrvHistory14Days: hrvHistory,
-        dailyTelemetryHistory: [
-          { date: "2026-10-31", recoveryScore: 66, overnightHrvRmssd: 62, restingHeartRateBpm: 54, sleepScore: 83, sleepDurationHours: 7.7, dayStrain: 13.8, status: "Optimal" },
-          { date: "2026-10-30", recoveryScore: 71, overnightHrvRmssd: 64, restingHeartRateBpm: 53, sleepScore: 86, sleepDurationHours: 8.1, dayStrain: 14.2, status: "Optimal" },
-          { date: "2026-10-29", recoveryScore: 58, overnightHrvRmssd: 52, restingHeartRateBpm: 56, sleepScore: 79, sleepDurationHours: 7.2, dayStrain: 12.5, status: "Equilibrium" },
-          { date: "2026-10-28", recoveryScore: 64, overnightHrvRmssd: 57, restingHeartRateBpm: 55, sleepScore: 82, sleepDurationHours: 7.5, dayStrain: 13.1, status: "Optimal" },
-          { date: "2026-10-27", recoveryScore: 69, overnightHrvRmssd: 61, restingHeartRateBpm: 54, sleepScore: 84, sleepDurationHours: 7.9, dayStrain: 14.0, status: "Optimal" },
-          { date: "2026-10-26", recoveryScore: 62, overnightHrvRmssd: 56, restingHeartRateBpm: 55, sleepScore: 81, sleepDurationHours: 7.4, dayStrain: 12.8, status: "Optimal" },
-          { date: "2026-10-25", recoveryScore: 55, overnightHrvRmssd: 50, restingHeartRateBpm: 57, sleepScore: 76, sleepDurationHours: 6.9, dayStrain: 11.4, status: "Equilibrium" },
-        ],
-        rawDeviceRecords: {
-          heartRateCount: hr.length,
-          heartRateSamples: hr,
-          pulseIntervalCount: intervals.length,
-          pulseIntervals: intervals,
-          sleepSessionCount: sleep.length,
-          sleepSessions: sleep,
-        },
-      };
+        { includeSimulator: includeSimulatorInExport }
+      );
 
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      setExportStats(archive.metadata);
+      const blob = new Blob([JSON.stringify(archive, null, 2)], {
         type: "application/json",
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `avera-telemetry-${profile?.username || "athlete"}-${new Date().toISOString().split("T")[0]}.json`;
+      a.download = `avera-telemetry-${profile?.username || "athlete"}-${localDateString()}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setExportNotice("Biometric telemetry JSON exported successfully.");
-      setTimeout(() => setExportNotice(null), 3500);
-    } catch {
-      setExportNotice("Export error: Failed to generate export archive.");
-      setTimeout(() => setExportNotice(null), 3500);
+
+      if (archive.metadata.totalExportedRecords === 0) {
+        setExportNotice(
+          "No persisted telemetry records found for the current filter; exported empty archive."
+        );
+      } else {
+        setExportNotice(
+          `Exported ${archive.metadata.totalExportedRecords} genuine JSON record(s)${
+            archive.metadata.containsSimulatorData ? " (includes simulator-tagged data)" : ""
+          }.`
+        );
+      }
+      setTimeout(() => setExportNotice(null), 4500);
+    } catch (err) {
+      setExportIsError(true);
+      setExportNotice(
+        `Export error: ${err instanceof Error ? err.message : "Failed to generate JSON export."}`
+      );
+      setTimeout(() => setExportNotice(null), 5000);
     }
   }
 
   async function handleExportCsv() {
+    setExportNotice(null);
+    setExportIsError(false);
     try {
-      const records = [
-        { date: "2026-10-31", recovery: 66, hrv: 62, rhr: 54, sleepScore: 83, sleepHours: 7.7, deepMin: 98, remMin: 112, strain: 13.8, spo2: 98, status: "Optimal" },
-        { date: "2026-10-30", recovery: 71, hrv: 64, rhr: 53, sleepScore: 86, sleepHours: 8.1, deepMin: 105, remMin: 118, strain: 14.2, spo2: 98, status: "Optimal" },
-        { date: "2026-10-29", recovery: 58, hrv: 52, rhr: 56, sleepScore: 79, sleepHours: 7.2, deepMin: 85, remMin: 95, strain: 12.5, spo2: 97, status: "Equilibrium" },
-        { date: "2026-10-28", recovery: 64, hrv: 57, rhr: 55, sleepScore: 82, sleepHours: 7.5, deepMin: 92, remMin: 104, strain: 13.1, spo2: 98, status: "Optimal" },
-        { date: "2026-10-27", recovery: 69, hrv: 61, rhr: 54, sleepScore: 84, sleepHours: 7.9, deepMin: 101, remMin: 114, strain: 14.0, spo2: 98, status: "Optimal" },
-        { date: "2026-10-26", recovery: 62, hrv: 56, rhr: 55, sleepScore: 81, sleepHours: 7.4, deepMin: 88, remMin: 102, strain: 12.8, spo2: 98, status: "Optimal" },
-        { date: "2026-10-25", recovery: 55, hrv: 50, rhr: 57, sleepScore: 76, sleepHours: 6.9, deepMin: 80, remMin: 89, strain: 11.4, spo2: 97, status: "Equilibrium" },
-      ];
+      const { csv, metadata } = await generateTelemetryCsvExport({
+        includeSimulator: includeSimulatorInExport,
+      });
 
-      const header = "Date,Recovery_Score,Overnight_HRV_ms,Resting_HR_bpm,Sleep_Score,Sleep_Hours,Deep_Sleep_min,REM_Sleep_min,Day_Strain,SpO2_Percent,Readiness_Status";
-      const rows = records.map(
-        (r) => `${r.date},${r.recovery},${r.hrv},${r.rhr},${r.sleepScore},${r.sleepHours},${r.deepMin},${r.remMin},${r.strain},${r.spo2},${r.status}`
-      );
-      const csvContent = [header, ...rows].join("\n");
-
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      setExportStats(metadata);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `avera-biometrics-${profile?.username || "athlete"}-${new Date().toISOString().split("T")[0]}.csv`;
+      a.download = `avera-biometrics-${profile?.username || "athlete"}-${localDateString()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      setExportNotice("Biometric telemetry CSV exported successfully.");
-      setTimeout(() => setExportNotice(null), 3500);
-    } catch {
-      setExportNotice("Export error: Failed to generate CSV.");
-      setTimeout(() => setExportNotice(null), 3500);
+
+      if (metadata.totalExportedRecords === 0) {
+        setExportNotice(
+          "No persisted telemetry records found for the current filter; exported empty CSV headers."
+        );
+      } else {
+        setExportNotice(
+          `Exported ${metadata.totalExportedRecords} genuine CSV row(s)${
+            metadata.containsSimulatorData ? " (includes simulator-tagged rows)" : ""
+          }.`
+        );
+      }
+      setTimeout(() => setExportNotice(null), 4500);
+    } catch (err) {
+      setExportIsError(true);
+      setExportNotice(
+        `Export error: ${err instanceof Error ? err.message : "Failed to generate CSV."}`
+      );
+      setTimeout(() => setExportNotice(null), 5000);
     }
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden select-none">
-      <div className="h-16 px-6 md:px-8 border-b border-border-subtle shrink-0 flex items-center justify-between">
+    <div className="flex flex-col h-full overflow-y-auto md:overflow-hidden pb-24 md:pb-0">
+      <div className="hidden md:flex h-16 px-6 md:px-8 border-b border-border-subtle shrink-0 items-center justify-between">
         <h1 className="text-3xl md:text-4xl font-display font-normal tracking-tight text-foreground">
           Settings
         </h1>
       </div>
 
-      <div className="flex-1 golden-ratio-grid overflow-hidden min-h-0">
-        <div className="p-8 md:p-10 border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col justify-between overflow-hidden h-full">
+      {/* MOBILE COMPACT TABS - isolated from grid, locked height per button */}
+      <div className="lg:hidden grid grid-cols-3 auto-rows-[36px] gap-1.5 p-2.5 border-b border-border-subtle bg-surface-raised/20 shrink-0">
+        {[
+          { id: "profile", label: "Profile" },
+          { id: "baselines", label: "Baselines" },
+          { id: "appearance", label: "Theme" },
+          { id: "storage", label: "Export" },
+          { id: "cloud", label: "Cloud" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id as SettingsTab)}
+            className={cn(
+              "h-9 text-[10px] font-mono uppercase tracking-wider px-1 rounded transition-colors text-center truncate flex items-center justify-center",
+              activeTab === tab.id
+                ? "bg-foreground text-background font-medium"
+                : "text-muted hover:text-foreground border border-border-subtle bg-surface"
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
+        <button
+          onClick={handleSignOut}
+          disabled={isLoggingOut}
+          className="h-9 text-[10px] font-mono uppercase tracking-wider px-1 rounded transition-colors text-center truncate text-quality-poor hover:bg-quality-poor/10 border border-quality-poor/30 bg-surface flex items-center justify-center gap-1"
+        >
+          <LogOut className="h-3 w-3 shrink-0" />
+          <span>{isLoggingOut ? "..." : "Sign Out"}</span>
+        </button>
+      </div>
+
+      <div className="flex-1 golden-ratio-grid md:overflow-hidden min-h-0 flex flex-col lg:grid">
+        <div className="hidden lg:flex p-5 md:p-10 border-b lg:border-b-0 lg:border-r border-border-subtle flex-col justify-between">
           <div>
             <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted block mb-5 font-medium">
               Configuration
@@ -370,7 +444,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="p-8 md:p-10 flex flex-col justify-between overflow-y-auto h-full">
+        <div className="p-5 md:p-10 flex flex-col justify-start lg:justify-between lg:overflow-y-auto lg:h-full flex-1">
           <div>
             {/* PROFILE TAB */}
             {activeTab === "profile" && (
@@ -662,24 +736,46 @@ export default function SettingsPage() {
                       value={profile?.fullName ? `${profile.fullName} (@${profile.username || "athlete"})` : user?.name || "Connected Athlete"}
                     />
                     <MetricRow
-                      label="Recovery & Overnight HRV"
-                      value="66 Score · 62 ms RMSSD"
+                      label="Total Exportable Records"
+                      value={exportStats ? `${exportStats.totalExportedRecords}` : "Unavailable"}
                     />
                     <MetricRow
-                      label="Sleep Performance"
-                      value="83 Score · 7h 42m Duration"
+                      label="Heart Rate / SpO₂ / Temp"
+                      value={
+                        exportStats
+                          ? `${exportStats.recordCounts.heartRate} HR · ${exportStats.recordCounts.spO2} SpO₂ · ${exportStats.recordCounts.skinTemperature} Temp`
+                          : "Unavailable"
+                      }
                     />
                     <MetricRow
-                      label="Day Strain & Baselines"
-                      value="13.8 Strain · 54 bpm RHR"
+                      label="Daily Summaries & Sessions"
+                      value={
+                        exportStats
+                          ? `${exportStats.recordCounts.dailySummaries} Summaries · ${exportStats.recordCounts.sleepSessions} Sleep · ${exportStats.recordCounts.activitySessions} Activity`
+                          : "Unavailable"
+                      }
                     />
                     <MetricRow
-                      label="Telemetry Records"
-                      value="Complete 14-Day History & Cloud Sync"
+                      label="Devices & Sources"
+                      value={
+                        exportStats && exportStats.devicesIncluded.length > 0
+                          ? `${exportStats.devicesIncluded.join(", ")} (${exportStats.sourcesIncluded.join(", ")})`
+                          : "No persisted records"
+                      }
                     />
                   </div>
 
-                  <div className="pt-4 flex items-center gap-3">
+                  <label className="flex items-center gap-2.5 text-xs font-mono text-foreground cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={includeSimulatorInExport}
+                      onChange={(e) => setIncludeSimulatorInExport(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-foreground"
+                    />
+                    <span>Include simulator-originated records (explicitly tagged as simulator)</span>
+                  </label>
+
+                  <div className="pt-2 flex items-center gap-3">
                     <button
                       onClick={handleExportJson}
                       className="text-xs font-mono uppercase tracking-wider px-4 py-2 rounded bg-foreground text-background hover:opacity-90 transition-opacity"
@@ -695,7 +791,12 @@ export default function SettingsPage() {
                   </div>
 
                   {exportNotice && (
-                    <p className="text-xs font-mono text-quality-good animate-fade-in">
+                    <p
+                      className={cn(
+                        "text-xs font-mono animate-fade-in",
+                        exportIsError ? "text-quality-poor" : "text-quality-good"
+                      )}
+                    >
                       {exportNotice}
                     </p>
                   )}
@@ -711,7 +812,7 @@ export default function SettingsPage() {
                     Cloud Synchronization
                   </h2>
                   <p className="text-sm text-muted font-sans mt-1">
-                    Neon PostgreSQL database synchronization.
+                    Neon PostgreSQL database synchronization and offline queue.
                   </p>
                 </div>
 
@@ -719,19 +820,52 @@ export default function SettingsPage() {
                   <div className="py-2 space-y-1.5">
                     <MetricRow label="Cloud Provider" value="Neon Serverless Postgres" />
                     <MetricRow label="Branch" value={process.env.NEXT_PUBLIC_NEON_BRANCH ?? "production"} />
-                    <MetricRow label="Driver" value="@neondatabase/serverless (HTTP)" />
-                    <MetricRow label="Sync Endpoint" value="/api/sync" />
+                    <MetricRow
+                      label="Sync Status"
+                      value={
+                        syncState === "syncing"
+                          ? "Syncing..."
+                          : syncState === "synced"
+                          ? "In Sync"
+                          : syncState === "offline"
+                          ? "Offline"
+                          : syncState === "error"
+                          ? "Error"
+                          : "Idle"
+                      }
+                    />
+                    <MetricRow
+                      label="Pending Queue"
+                      value={pendingCount > 0 ? `${pendingCount} records awaiting upload` : "All clear"}
+                    />
+                    <MetricRow
+                      label="Last Synced"
+                      value={lastSyncedAt ? formatRelativeTime(lastSyncedAt) : "Never"}
+                    />
                   </div>
 
-                  <div className="pt-4 flex items-center gap-3">
+                  <div className="pt-4 flex items-center gap-3 flex-wrap">
+                    <button
+                      onClick={handleManualSync}
+                      disabled={isSyncingNow}
+                      className="text-xs font-mono uppercase tracking-wider px-4 py-2 rounded bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+                    >
+                      {isSyncingNow ? "Syncing..." : "Sync Now"}
+                    </button>
                     <button
                       onClick={handleTestNeon}
                       disabled={isTestingCloud}
-                      className="text-xs font-mono uppercase tracking-wider px-4 py-2 rounded bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+                      className="text-xs font-mono uppercase tracking-wider px-4 py-2 rounded border border-border hover:border-foreground transition-colors disabled:opacity-50"
                     >
                       {isTestingCloud ? "Testing Connection..." : "Test Neon Connection"}
                     </button>
                   </div>
+
+                  {manualSyncNotice && (
+                    <p className="text-xs font-mono text-foreground animate-fade-in">
+                      {manualSyncNotice}
+                    </p>
+                  )}
 
                   {cloudTestResult && (
                     <p className="text-xs font-mono text-quality-good animate-fade-in">

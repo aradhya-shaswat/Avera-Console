@@ -37,17 +37,21 @@ export function computePeakHr(records: HeartRateRecord[]): number | null {
 }
 
 export function classifyHeartRateQuality(bpm: number): SignalQuality {
-  if (bpm < MIN_VALID_BPM || bpm > MAX_VALID_BPM) return "invalid";
+  if (!Number.isFinite(bpm) || bpm < MIN_VALID_BPM || bpm > MAX_VALID_BPM) return "invalid";
   if (bpm >= 40 && bpm <= 160) return "excellent";
   if (bpm >= 30 && bpm <= 200) return "good";
   return "fair";
 }
 
 export function filterArtifactIntervals(intervalsMs: number[]): number[] {
-  if (intervalsMs.length < 3) return intervalsMs;
+  const bounded = intervalsMs.filter(
+    (iv) => Number.isFinite(iv) && iv >= 200 && iv <= 3000
+  );
+  if (bounded.length < 3) return bounded;
 
-  const median = computeMedian(intervalsMs);
-  return intervalsMs.filter((iv) => {
+  const median = computeMedian(bounded);
+  if (!Number.isFinite(median) || median <= 0) return [];
+  return bounded.filter((iv) => {
     const ratio = Math.abs(iv - median) / median;
     return ratio <= ARTIFACT_THRESHOLD_RATIO;
   });

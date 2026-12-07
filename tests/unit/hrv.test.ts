@@ -56,5 +56,10 @@ describe("classifyHrvTrend", () => {
     const data = [60, 62, 61, 63, 62, 64, 50, 48, 47, 46, 45, 44, 43, 42];
     expect(classifyHrvTrend(data)).toBe("declining");
   });
+
+  it("rejects NaN-polluted trends as insufficient", () => {
+    const data = [Number.NaN, Number.NaN, Number.NaN, 50, 52, 54, Number.NaN];
+    expect(classifyHrvTrend(data)).toBe("insufficient");
+  });
 });
 

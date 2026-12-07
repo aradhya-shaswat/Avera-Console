@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { motion, LayoutGroup } from "motion/react";
 import { cn } from "@/lib/utils";
-import { useUIStore } from "@/store";
+import { useDeviceStore, useUIStore } from "@/store";
+import { deviceManager } from "@/lib/devices/device-manager";
 import { useUserProfile } from "@/lib/auth/use-profile";
 
 const navItems = [
@@ -30,17 +31,19 @@ const navItems = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function Sidebar() {
+export function Sidebar({ className }: { className?: string } = {}) {
   const pathname = usePathname();
   const { sidebarCollapsed, toggleSidebar } = useUIStore();
+  const { deviceState, bleReconnectNotice } = useDeviceStore();
   const { user, profile } = useUserProfile();
 
   return (
     <aside
       className={cn(
-        "relative flex flex-col h-full bg-surface border-r border-border-subtle shrink-0 select-none z-30",
+        "hidden md:flex relative flex-col h-full bg-surface border-r border-border-subtle shrink-0 select-none z-30",
         "transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-        sidebarCollapsed ? "w-[68px]" : "w-[280px]"
+        sidebarCollapsed ? "w-[68px]" : "w-[280px]",
+        className
       )}
     >
       <div
@@ -136,6 +139,26 @@ export function Sidebar() {
           })}
         </nav>
       </LayoutGroup>
+
+      {!sidebarCollapsed &&
+        deviceState.connectionState !== "connected" &&
+        bleReconnectNotice && (
+          <div className="px-3 pb-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                deviceManager.reconnectBle().catch(() => {});
+              }}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border-subtle bg-surface-raised/40 hover:border-foreground transition-colors text-left"
+              title="Browser reset Web Bluetooth permission on reload. Click to reconnect."
+            >
+              <span className="text-[11px] font-mono uppercase tracking-wider text-foreground truncate">
+                Reconnect {bleReconnectNotice.deviceId}
+              </span>
+              <Bluetooth className="h-3.5 w-3.5 text-muted shrink-0" />
+            </button>
+          </div>
+        )}
 
       {/* User Identity / Settings Shortcut */}
       <div className={cn("p-2.5 border-t border-border-subtle shrink-0", sidebarCollapsed ? "px-2" : "px-3")}>

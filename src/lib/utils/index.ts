@@ -41,8 +41,15 @@ export function formatRelativeTime(ms: number): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
+export function localDateString(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function todayDateString(): string {
-  return new Date().toISOString().split("T")[0];
+  return localDateString(new Date());
 }
 
 export function generateId(): string {

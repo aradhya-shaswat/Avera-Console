@@ -5,6 +5,7 @@ import type {
   ImuSample,
   SpO2Record,
   TemperatureRecord,
+  AmbientTemperatureRecord,
   RespiratoryRateRecord,
   DailySummary,
 } from "@/lib/contracts/measurement";
@@ -46,5 +47,10 @@ export const SCHEMA_V1 = {
   deviceMetadata: "id",
   syncQueue: "id, entityType, entityId, status, createdAt",
   preferences: "id",
+};
+
+export const SCHEMA_V2 = {
+  ...SCHEMA_V1,
+  ambientTemperature: "id, timestamp, deviceId, source",
 };
 

@@ -3,6 +3,7 @@ import {
   computeRestingHr,
   computeMeanHr,
   computePeakHr,
+  classifyHeartRateQuality,
   filterArtifactIntervals,
   computeHrZoneBoundaries,
   estimateMaxHr,
@@ -84,6 +85,21 @@ describe("filterArtifactIntervals", () => {
     const intervals = [800, 810, 820, 830, 815, 805];
     const filtered = filterArtifactIntervals(intervals);
     expect(filtered.length).toBe(intervals.length);
+  });
+
+  it("filters NaN, Infinity, zero, and out-of-range intervals safely", () => {
+    const intervals = [0, -100, Number.NaN, Number.POSITIVE_INFINITY, 800, 810, 820, 805];
+    const filtered = filterArtifactIntervals(intervals);
+    expect(filtered).toEqual([800, 810, 820, 805]);
+    expect(filterArtifactIntervals([0, 0, 0, 0])).toEqual([]);
+  });
+});
+
+describe("classifyHeartRateQuality", () => {
+  it("rejects NaN and out-of-range values as invalid", () => {
+    expect(classifyHeartRateQuality(Number.NaN)).toBe("invalid");
+    expect(classifyHeartRateQuality(10)).toBe("invalid");
+    expect(classifyHeartRateQuality(300)).toBe("invalid");
   });
 });
 

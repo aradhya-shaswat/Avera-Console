@@ -82,3 +82,69 @@ function estimateMet(avgHr: number): number {
   return 2;
 }
 
+// 3-axis magnitude for orientation-tolerant motion tracking on the arm.
+export function computeAccelMagnitude(x: number, y: number, z: number): number {
+  return Math.sqrt(x * x + y * y + z * z);
+}
+
+export type ActivityIntensity = "sedentary" | "light" | "moderate" | "vigorous";
+
+export function classifyActivityIntensity(magnitudeVariance: number): ActivityIntensity {
+  if (magnitudeVariance < 0.005) return "sedentary";
+  if (magnitudeVariance < 0.05) return "light";
+  if (magnitudeVariance < 0.3) return "moderate";
+  return "vigorous";
+}
+
+// True if movement is low enough to safely compute PRV.
+export function isStill(magnitudeVariance: number): boolean {
+  return magnitudeVariance < 0.01;
+}
+
+export function computeActivityIndex(params: {
+  activeMinutes: number;
+  sedentaryMinutes: number;
+  lightMinutes: number;
+  moderateMinutes: number;
+  vigorousMinutes: number;
+}): number {
+  const { activeMinutes, lightMinutes, moderateMinutes, vigorousMinutes } = params;
+  if (activeMinutes === 0) return 0;
+  const weighted =
+    lightMinutes * 1 +
+    moderateMinutes * 2.5 +
+    vigorousMinutes * 5;
+  return Math.min(100, Math.round(weighted / 3));
+}
+
+export function estimateStepCount(
+  magnitudeSamples: number[],
+  sampleRateHz: number = 50
+): number {
+  if (magnitudeSamples.length < 10) return 0;
+
+  const rateHz = Number.isFinite(sampleRateHz) && sampleRateHz > 0 ? sampleRateHz : 50;
+  // Minimum step cadence ~500ms between steps scaled to actual sample rate
+  const refractorySamples = Math.max(1, Math.round(rateHz * 0.5));
+
+  const mean = magnitudeSamples.reduce((s, v) => s + v, 0) / magnitudeSamples.length;
+  const THRESHOLD = mean + 0.1; // must exceed mean + 0.1g to count
+
+  let steps = 0;
+  let lastStepIdx = -refractorySamples;
+  let wasBelow = true;
+
+  for (let i = 0; i < magnitudeSamples.length; i++) {
+    const above = magnitudeSamples[i] > THRESHOLD;
+    if (above && wasBelow && (i - lastStepIdx) >= refractorySamples) {
+      steps++;
+      lastStepIdx = i;
+      wasBelow = false;
+    } else if (!above) {
+      wasBelow = true;
+    }
+  }
+
+  return steps;
+}
+

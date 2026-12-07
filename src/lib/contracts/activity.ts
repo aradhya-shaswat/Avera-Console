@@ -23,7 +23,7 @@ export type HrZone = z.infer<typeof HrZoneSchema>;
 export const ActivitySessionSchema = z.object({
   id: z.string().uuid(),
   deviceId: z.string(),
-  source: z.enum(["simulator", "ble", "manual", "imported"]),
+  source: z.enum(["simulator", "ble", "usb_serial", "wifi", "manual", "imported"]),
   type: z.enum([
     "rest",
     "walk",

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useUserProfile } from "@/lib/auth/use-profile";
 import { emailOtp } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, Check, User, Minus, Plus, Mail, ShieldCheck, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, User, Minus, Plus, Mail, ShieldCheck, RefreshCw, Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 
 interface StepperControlProps {
   label: string;
@@ -338,7 +339,7 @@ export default function OnboardingPage() {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background select-none p-6">
-        <div className="h-6 w-6 rounded-full border-2 border-muted border-t-foreground animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -489,7 +490,7 @@ export default function OnboardingPage() {
                     >
                       {isVerifyingOtp ? (
                         <>
-                          <div className="h-3 w-3 rounded-full border-2 border-background border-t-transparent animate-spin" />
+                          <Loader2 className="h-3 w-3 animate-spin" />
                           Verifying...
                         </>
                       ) : (
@@ -745,7 +746,7 @@ export default function OnboardingPage() {
             >
               {isSubmitting ? (
                 <>
-                  <div className="h-3.5 w-3.5 rounded-full border-2 border-background border-t-transparent animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Saving...
                 </>
               ) : (
@@ -763,7 +764,7 @@ export default function OnboardingPage() {
             >
               {isSubmitting ? (
                 <>
-                  <div className="h-3.5 w-3.5 rounded-full border-2 border-background border-t-transparent animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Finalizing Setup...
                 </>
               ) : (

@@ -1,20 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
 
     async function checkSessionAndRoute() {
+      // Allow up to 4 attempts (0.5s, 1s, 1.5s, 2s) to account for OAuth cookies/tokens setting
       for (let attempt = 0; attempt < 4; attempt++) {
         if (!active) return;
-        setRetryCount(attempt);
 
         try {
           const sessionRes = await authClient.getSession();
@@ -29,12 +29,14 @@ export default function AuthCallbackPage() {
                 }
               }
             } catch {
+              // Ignore profile fetch failure and route to onboarding
             }
 
             router.replace("/onboarding");
             return;
           }
         } catch {
+          // Retry on network/auth fetch error
         }
 
         await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
@@ -54,14 +56,11 @@ export default function AuthCallbackPage() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background select-none p-6 text-center">
-      <div className="space-y-4 max-w-sm animate-fade-in">
+      <div className="space-y-4 max-w-sm animate-fade-in flex flex-col items-center">
         <h1 className="font-display text-3xl tracking-tight text-foreground font-normal">AVERA</h1>
         <div className="flex justify-center py-2">
-          <div className="h-5 w-5 rounded-full border-2 border-muted border-t-foreground animate-spin" />
+          <Spinner size="md" />
         </div>
-        <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted">
-          {retryCount > 1 ? "Confirming Session..." : "Loading..."}
-        </p>
       </div>
     </div>
   );

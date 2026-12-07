@@ -6,15 +6,15 @@ import {
 } from "@/lib/analytics/recovery";
 
 describe("computeRecoveryScore", () => {
-  it("returns null when HRV is null", () => {
+  it("returns null when PRV is null", () => {
     expect(
       computeRecoveryScore({
-        overnightHrvRmssd: null,
+        overnightPrvRmssd: null,
         personalHrvBaseline: null,
         restingHr: null,
         personalRhrBaseline: null,
         sleepScore: null,
-        previousDayStrain: null,
+        previousDayActivityIndex: null,
         spO2: null,
       })
     ).toBeNull();
@@ -22,12 +22,12 @@ describe("computeRecoveryScore", () => {
 
   it("returns a score between 1 and 100", () => {
     const score = computeRecoveryScore({
-      overnightHrvRmssd: 65,
+      overnightPrvRmssd: 65,
       personalHrvBaseline: { mean: 55, sd: 10 },
       restingHr: 55,
       personalRhrBaseline: { mean: 60, sd: 5 },
       sleepScore: 80,
-      previousDayStrain: 8,
+      previousDayActivityIndex: 38, // ~8/21 strain converted to activity index
       spO2: 98,
     });
     expect(score).not.toBeNull();
@@ -35,36 +35,36 @@ describe("computeRecoveryScore", () => {
     expect(score!).toBeLessThanOrEqual(100);
   });
 
-  it("gives higher score for better HRV relative to baseline", () => {
-    const highHrv = computeRecoveryScore({
-      overnightHrvRmssd: 80,
+  it("gives higher score for better PRV relative to baseline", () => {
+    const highPrv = computeRecoveryScore({
+      overnightPrvRmssd: 80,
       personalHrvBaseline: { mean: 55, sd: 10 },
       restingHr: null,
       personalRhrBaseline: null,
       sleepScore: null,
-      previousDayStrain: null,
+      previousDayActivityIndex: null,
       spO2: null,
     });
-    const lowHrv = computeRecoveryScore({
-      overnightHrvRmssd: 30,
+    const lowPrv = computeRecoveryScore({
+      overnightPrvRmssd: 30,
       personalHrvBaseline: { mean: 55, sd: 10 },
       restingHr: null,
       personalRhrBaseline: null,
       sleepScore: null,
-      previousDayStrain: null,
+      previousDayActivityIndex: null,
       spO2: null,
     });
-    expect(highHrv!).toBeGreaterThan(lowHrv!);
+    expect(highPrv!).toBeGreaterThan(lowPrv!);
   });
 
   it("is deterministic", () => {
     const params = {
-      overnightHrvRmssd: 55,
+      overnightPrvRmssd: 55,
       personalHrvBaseline: { mean: 55, sd: 10 },
       restingHr: 58,
       personalRhrBaseline: { mean: 60, sd: 5 },
       sleepScore: 70,
-      previousDayStrain: 10,
+      previousDayActivityIndex: 48, // ~10/21 strain
       spO2: 97,
     };
     expect(computeRecoveryScore(params)).toBe(computeRecoveryScore(params));
@@ -88,4 +88,3 @@ describe("recommendDailyStrain", () => {
     expect(rec.min).toBeGreaterThanOrEqual(14);
   });
 });
-

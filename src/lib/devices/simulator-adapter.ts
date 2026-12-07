@@ -5,6 +5,7 @@ import { generateSimulatedSession, type SimulatorScenario } from "@/lib/simulato
 export class SimulatorAdapter implements DeviceAdapter {
   readonly deviceId = "sim-aevra-001";
   readonly isSimulated = true;
+  readonly transport = "simulator";
 
   private handlers: Set<DeviceEventHandler> = new Set();
   private streamInterval: ReturnType<typeof setInterval> | null = null;
@@ -46,7 +47,7 @@ export class SimulatorAdapter implements DeviceAdapter {
     };
   }
 
-  async getBatteryStatus(): Promise<BatteryStatus> {
+  async getBatteryStatus(): Promise<BatteryStatus | null> {
     return {
       percent: 78,
       isCharging: false,

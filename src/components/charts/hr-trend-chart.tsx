@@ -30,11 +30,16 @@ function formatTime(ts: number): string {
   });
 }
 
-export function HrTrendChart({ data, height = "100%", className }: HrTrendChartProps) {
+export function HrTrendChart({
+  data,
+  height = "100%",
+  isSimulated = false,
+  className,
+}: HrTrendChartProps) {
   if (data.length === 0) {
     return (
       <div className={cn("flex items-center justify-center h-full text-muted text-xs font-mono", className)}>
-        No telemetry records available
+        {isSimulated ? "No simulated heart rate records yet" : "No genuine heart rate records available"}
       </div>
     );
   }
@@ -45,10 +50,16 @@ export function HrTrendChart({ data, height = "100%", className }: HrTrendChartP
     ts: d.timestamp,
   }));
 
-  const sampled = chartData.filter((_, i) => i % 3 === 0);
+  const stride = chartData.length > 180 ? Math.ceil(chartData.length / 180) : 1;
+  const sampled = stride > 1 ? chartData.filter((_, i) => i % stride === 0) : chartData;
 
   return (
-    <div className={cn("w-full h-full min-h-0", className)}>
+    <div className={cn("w-full h-full min-h-0 relative", className)}>
+      {isSimulated && (
+        <span className="absolute top-1 right-2 z-10 text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded border border-accent/40 text-accent bg-background/80">
+          Simulated
+        </span>
+      )}
       <ResponsiveContainer width="100%" height={height}>
         <AreaChart data={sampled} margin={{ top: 8, right: 8, bottom: 4, left: -20 }}>
           <defs>

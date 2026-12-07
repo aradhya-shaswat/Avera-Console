@@ -1,36 +1,47 @@
 export const ANALYTICS_VERSION = "1.0.0";
 
-const MIN_STRAIN = 0;
-const MAX_STRAIN = 21;
+type RecoveryScoreParams =
+  | {
+      /** @deprecated use overnightPrvRmssd */
+      overnightHrvRmssd: number | null;
+      personalHrvBaseline: { mean: number; sd: number } | null;
+      restingHr: number | null;
+      personalRhrBaseline: { mean: number; sd: number } | null;
+      sleepScore: number | null;
+      /** @deprecated use previousDayActivityIndex */
+      previousDayStrain: number | null;
+      spO2: number | null;
+    }
+  | {
+      overnightPrvRmssd: number | null;
+      personalHrvBaseline: { mean: number; sd: number } | null;
+      restingHr: number | null;
+      personalRhrBaseline: { mean: number; sd: number } | null;
+      sleepScore: number | null;
+      previousDayActivityIndex: number | null;
+      spO2: number | null;
+    };
 
-export function computeRecoveryScore(params: {
-  overnightHrvRmssd: number | null;
-  personalHrvBaseline: { mean: number; sd: number } | null;
-  restingHr: number | null;
-  personalRhrBaseline: { mean: number; sd: number } | null;
-  sleepScore: number | null;
-  previousDayStrain: number | null;
-  spO2: number | null;
-}): number | null {
-  const {
-    overnightHrvRmssd,
-    personalHrvBaseline,
-    restingHr,
-    personalRhrBaseline,
-    sleepScore,
-    previousDayStrain,
-    spO2,
-  } = params;
+export function computeRecoveryScore(params: RecoveryScoreParams): number | null {
+  const overnightPrvRmssd =
+    "overnightPrvRmssd" in params ? params.overnightPrvRmssd : params.overnightHrvRmssd;
+  const previousDayActivityIndex =
+    "previousDayActivityIndex" in params
+      ? params.previousDayActivityIndex
+      : "previousDayStrain" in params && params.previousDayStrain !== null
+      ? (params.previousDayStrain / 21) * 100 // convert 0–21 strain to 0–100 activity index
+      : null;
+  const { personalHrvBaseline, restingHr, personalRhrBaseline, sleepScore, spO2 } = params;
 
-  if (overnightHrvRmssd === null) return null;
+  if (overnightPrvRmssd === null) return null;
 
   let score = 50;
 
   if (personalHrvBaseline && personalHrvBaseline.sd > 0) {
-    const zHrv = (overnightHrvRmssd - personalHrvBaseline.mean) / personalHrvBaseline.sd;
+    const zHrv = (overnightPrvRmssd - personalHrvBaseline.mean) / personalHrvBaseline.sd;
     score += clamp(zHrv * 15, -30, 30);
   } else {
-    const rawHrvBonus = Math.min(overnightHrvRmssd / 2, 20);
+    const rawHrvBonus = Math.min(overnightPrvRmssd / 2, 20);
     score += rawHrvBonus - 10;
   }
 
@@ -44,9 +55,9 @@ export function computeRecoveryScore(params: {
     score += clamp(sleepFactor, -15, 15);
   }
 
-  if (previousDayStrain !== null) {
-    const strainNormalized = previousDayStrain / MAX_STRAIN;
-    score -= strainNormalized * 10;
+  if (previousDayActivityIndex !== null) {
+    const activityNormalized = previousDayActivityIndex / 100;
+    score -= activityNormalized * 10;
   }
 
   if (spO2 !== null && spO2 < 94) {
