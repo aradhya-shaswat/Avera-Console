@@ -3,6 +3,7 @@ import { MobileHeader } from "@/components/layout/mobile-header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { SyncProvider } from "@/components/sync/sync-provider";
+import { RouteWarmer } from "@/components/layout/route-warmer";
 
 export default function DashboardLayout({
   children,
@@ -12,7 +13,8 @@ export default function DashboardLayout({
   return (
     <AuthGuard>
       <SyncProvider>
-        <div className="flex h-screen w-screen overflow-hidden bg-background">
+        <RouteWarmer />
+        <div className="flex h-[100dvh] w-screen overflow-hidden bg-background">
           <Sidebar />
           <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
             <MobileHeader />

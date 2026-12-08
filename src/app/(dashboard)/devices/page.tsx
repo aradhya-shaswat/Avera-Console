@@ -232,8 +232,8 @@ export default function DevicesPage() {
         </h1>
       </div>
 
-      <div className="golden-ratio-grid flex flex-col lg:grid border-b border-border-subtle shrink-0">
-        <div className="p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-border-subtle">
+      <div className="golden-ratio-grid border-b border-border-subtle shrink-0">
+        <div className="p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-border-subtle min-w-0">
           <div>
             <div className="flex items-center justify-between mb-4 md:mb-6">
               <span className="text-[11px] md:text-xs font-mono uppercase tracking-[0.2em] text-muted font-medium">
@@ -398,7 +398,7 @@ export default function DevicesPage() {
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col justify-start">
+        <div className="p-4 sm:p-5 md:p-6 lg:p-8 flex flex-col justify-start min-w-0">
           <div>
             <div className="flex items-center justify-between mb-3 md:mb-4">
               <span className="text-[11px] md:text-xs font-mono uppercase tracking-[0.2em] text-muted font-medium">

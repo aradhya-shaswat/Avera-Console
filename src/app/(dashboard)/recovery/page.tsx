@@ -62,7 +62,7 @@ export default function RecoveryPage() {
   })();
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto md:overflow-hidden select-none pb-20 md:pb-0">
+    <div className="flex flex-col h-full overflow-y-auto md:overflow-hidden select-none pb-24 md:pb-0">
       <div className="hidden md:flex h-16 px-6 md:px-8 border-b border-border-subtle shrink-0 items-center justify-between">
         <div className="flex items-center gap-3">
           <h1 className="text-3xl md:text-4xl font-display font-normal tracking-tight text-foreground">
@@ -97,7 +97,7 @@ export default function RecoveryPage() {
                 <span className="text-xl font-mono text-muted">/ 100</span>
               </div>
 
-              <p className="text-xs sm:text-sm text-foreground/85 leading-relaxed font-sans max-w-xl line-clamp-2 mt-2 hidden sm:block">
+              <p className="text-xs sm:text-sm text-foreground/85 leading-relaxed font-sans max-w-xl line-clamp-3 sm:line-clamp-2 mt-3">
                 {recoveryNarrative}
               </p>
             </div>
@@ -196,8 +196,8 @@ export default function RecoveryPage() {
         </div>
 
         <div className="golden-ratio-grid md:overflow-hidden md:h-full min-h-0 flex flex-col lg:grid">
-          <div className="p-5 md:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-border-subtle min-h-[280px] md:min-h-0 md:h-full">
-            <div className="flex items-center justify-between mb-3 shrink-0">
+          <div className="p-5 md:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-border-subtle min-h-[280px] md:min-h-0 md:h-full min-w-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-3 shrink-0">
               <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted font-medium">
                 PRV RMSSD Distribution · 14d
               </span>

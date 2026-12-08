@@ -40,7 +40,7 @@ export default function SleepPage() {
   const restorative = data.restorativeMinutes;
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto md:overflow-hidden select-none pb-20 md:pb-0">
+    <div className="flex flex-col h-full overflow-y-auto md:overflow-hidden select-none pb-24 md:pb-0">
       <div className="hidden md:flex h-16 px-6 md:px-8 border-b border-border-subtle shrink-0 items-center justify-between">
         <div className="flex items-center gap-3">
           <h1 className="text-3xl md:text-4xl font-display font-normal tracking-tight text-foreground">
@@ -59,7 +59,7 @@ export default function SleepPage() {
         <div className="golden-ratio-grid border-b border-border-subtle md:overflow-hidden md:h-full">
           <div className="p-5 md:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-border-subtle">
             <div>
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted font-medium">
                   Sleep Score
                 </span>
@@ -88,7 +88,7 @@ export default function SleepPage() {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-border-subtle/80 mt-4 md:mt-0 hidden sm:block">
+            <div className="pt-4 border-t border-border-subtle/80 mt-4 md:mt-0">
               <p className="text-xs sm:text-sm text-foreground/85 leading-relaxed font-sans">
                 {data.restorativePercent !== null && data.efficiency !== null
                   ? `Restorative stages accounted for ${data.restorativePercent}% of sleep duration with ${data.efficiency.toFixed(0)}% efficiency.`
@@ -146,7 +146,7 @@ export default function SleepPage() {
         <div className="golden-ratio-grid md:overflow-hidden md:h-full min-h-0 flex flex-col lg:grid">
           <div className="p-5 md:p-8 flex flex-col justify-start border-b lg:border-b-0 lg:border-r border-border-subtle">
             <div>
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted font-medium">
                   Recorded Stage Breakdown
                 </span>
@@ -189,7 +189,7 @@ export default function SleepPage() {
 
           <div className="p-5 md:p-8 flex flex-col justify-start">
             <div>
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
                 <span className="text-xs font-mono uppercase tracking-[0.2em] text-muted font-medium">
                   Nocturnal Biometrics
                 </span>

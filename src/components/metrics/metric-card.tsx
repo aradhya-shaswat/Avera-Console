@@ -64,9 +64,9 @@ export function MetricReadout({
     provenanceStatus === "invalid";
 
   return (
-    <div className={cn("flex flex-col justify-between p-3 md:p-4 overflow-hidden", className)}>
-      <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="text-[11px] md:text-xs uppercase tracking-[0.18em] text-muted font-mono font-medium truncate">
+    <div className={cn("flex flex-col justify-between p-3 md:p-4 min-w-0 overflow-hidden", className)}>
+      <div className="flex items-center justify-between gap-2 mb-1 min-w-0">
+        <span className="text-[11px] md:text-xs uppercase tracking-[0.14em] sm:tracking-[0.18em] text-muted font-mono font-medium truncate min-w-0 flex-1">
           {label}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">

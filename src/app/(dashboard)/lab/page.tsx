@@ -111,6 +111,20 @@ export default function LabPage() {
   const imuCounterRef = useRef<number>(0);
   const accelScaleRef = useRef<number>(2);
   const [chartMode, setChartMode] = useState<LabChartMode>("split");
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false
+  );
+  const effectiveChartMode: LabChartMode =
+    isCompactViewport && chartMode === "split" ? "ppg" : chartMode;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const media = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsCompactViewport(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
   const [signalQuality, setSignalQuality] = useState<string>("good");
   const [accelScaleG, setAccelScaleG] = useState<number>(2);
   const [latestImu, setLatestImu] = useState<{
@@ -185,7 +199,7 @@ export default function LabPage() {
   useEffect(() => {
     function draw() {
       const ppgCanvas = canvasRef.current;
-      if (ppgCanvas && chartMode !== "accel") {
+      if (ppgCanvas && effectiveChartMode !== "accel") {
         const ctx = ppgCanvas.getContext("2d");
         if (ctx) {
           const { width, height } = ppgCanvas;
@@ -227,7 +241,7 @@ export default function LabPage() {
       }
 
       const accelCanvas = accelCanvasRef.current;
-      if (accelCanvas && chartMode !== "ppg") {
+      if (accelCanvas && effectiveChartMode !== "ppg") {
         const ctx = accelCanvas.getContext("2d");
         if (ctx) {
           const { width, height } = accelCanvas;
@@ -315,7 +329,7 @@ export default function LabPage() {
 
     animRef.current = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(animRef.current);
-  }, [isConnected, chartMode]);
+  }, [isConnected, effectiveChartMode]);
 
   async function handleScenarioChange(s: SimulatorScenario) {
     setScenario(s);
@@ -337,7 +351,7 @@ export default function LabPage() {
   }
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto md:overflow-hidden select-none pb-20 md:pb-0">
+    <div className="flex flex-col h-full overflow-y-auto md:overflow-hidden select-none pb-24 md:pb-0">
       <div className="hidden md:flex h-16 px-6 md:px-8 border-b border-border-subtle shrink-0 items-center justify-between gap-3">
         <h1 className="text-3xl md:text-4xl font-display font-normal tracking-tight text-foreground">
           AVERA Lab
@@ -382,14 +396,14 @@ export default function LabPage() {
       </div>
 
       {isHardwareConnected ? (
-        <div className="md:hidden flex items-center justify-between gap-2 p-2.5 border-b border-border-subtle bg-surface-raised/20 shrink-0">
+        <div className="md:hidden flex items-center justify-between gap-2 flex-wrap px-3 py-2 border-b border-border-subtle bg-surface-raised/20 shrink-0">
           <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-1 rounded bg-foreground text-background font-medium truncate">
             {deviceInfo?.name ?? deviceState.deviceId} · {transportLabel}
           </span>
           {liveFingerDetected !== null && (
             <span
               className={cn(
-                "text-[10px] font-mono uppercase tracking-wider px-2 py-1 rounded border shrink-0",
+                "text-[10px] font-mono uppercase tracking-wider px-2 py-1 rounded border shrink-0 whitespace-nowrap",
                 liveFingerDetected
                   ? "border-quality-good/40 text-quality-good"
                   : "border-border-subtle text-muted"
@@ -418,7 +432,7 @@ export default function LabPage() {
         </div>
       )}
 
-      <div className="flex-1 flex flex-col min-h-0">
+      <div className="flex flex-col md:flex-1 md:min-h-0">
         <div className="px-4 md:px-6 py-2.5 border-b border-border-subtle flex items-center justify-between gap-2 shrink-0 flex-wrap bg-surface-raised/10">
           <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted">
             Oscilloscope View
@@ -436,7 +450,8 @@ export default function LabPage() {
                 onClick={() => setChartMode(m.value)}
                 className={cn(
                   "text-[11px] font-mono uppercase tracking-wider px-2.5 py-1 rounded transition-colors whitespace-nowrap",
-                  chartMode === m.value
+                  m.value === "split" ? "hidden md:inline-flex" : "inline-flex",
+                  effectiveChartMode === m.value
                     ? "bg-foreground text-background font-medium"
                     : "text-muted hover:text-foreground border border-border-subtle bg-surface"
                 )}
@@ -449,12 +464,12 @@ export default function LabPage() {
 
         <div
           className={cn(
-            "flex-1 min-h-0 border-b border-border-subtle grid divide-y md:divide-y-0 divide-border-subtle",
-            chartMode === "split" ? "grid-cols-1 md:grid-cols-2 md:divide-x" : "grid-cols-1"
+            "shrink-0 md:flex-1 md:min-h-0 border-b border-border-subtle grid divide-y md:divide-y-0 divide-border-subtle overflow-hidden",
+            effectiveChartMode === "split" ? "grid-cols-1 md:grid-cols-2 md:divide-x" : "grid-cols-1"
           )}
         >
-          {chartMode !== "accel" && (
-            <div className="p-4 md:p-6 flex flex-col justify-between min-h-[240px] md:min-h-0">
+          {effectiveChartMode !== "accel" && (
+            <div className="p-4 md:p-6 flex flex-col justify-between min-w-0 md:min-h-0">
               <div className="flex items-center justify-between mb-3 text-xs font-mono shrink-0 flex-wrap gap-2">
                 <div className="flex items-center gap-3">
                   <span className="flex items-center gap-1.5 text-foreground font-medium uppercase tracking-[0.12em] text-[11px]">
@@ -473,12 +488,12 @@ export default function LabPage() {
                 </span>
               </div>
 
-              <div className="relative flex-1 w-full border border-border-subtle overflow-hidden bg-surface-raised/20 min-h-[180px]">
+              <div className="relative w-full h-[210px] sm:h-[240px] md:h-auto md:flex-1 border border-border-subtle overflow-hidden bg-surface-raised/20 md:min-h-[180px]">
                 <canvas
                   ref={canvasRef}
-                  width={chartMode === "split" ? 720 : 1400}
-                  height={chartMode === "split" ? 300 : 260}
-                  className="w-full h-full"
+                  width={effectiveChartMode === "split" ? 720 : 1400}
+                  height={effectiveChartMode === "split" ? 300 : 260}
+                  className="w-full h-full block"
                 />
                 {!isConnected && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none bg-background/50 backdrop-blur-[1px] p-4 text-center">
@@ -491,8 +506,8 @@ export default function LabPage() {
             </div>
           )}
 
-          {chartMode !== "ppg" && (
-            <div className="p-4 md:p-6 flex flex-col justify-between min-h-[240px] md:min-h-0">
+          {effectiveChartMode !== "ppg" && (
+            <div className="p-4 md:p-6 flex flex-col justify-between min-w-0 md:min-h-0">
               <div className="flex items-center justify-between mb-3 text-xs font-mono shrink-0 flex-wrap gap-2">
                 <div className="flex items-center gap-3 flex-wrap">
                   <span className="flex items-center gap-1.5 text-foreground font-medium uppercase tracking-[0.12em] text-[11px]">
@@ -523,12 +538,12 @@ export default function LabPage() {
                 </span>
               </div>
 
-              <div className="relative flex-1 w-full border border-border-subtle overflow-hidden bg-surface-raised/20 min-h-[180px]">
+              <div className="relative w-full h-[210px] sm:h-[240px] md:h-auto md:flex-1 border border-border-subtle overflow-hidden bg-surface-raised/20 md:min-h-[180px]">
                 <canvas
                   ref={accelCanvasRef}
-                  width={chartMode === "split" ? 720 : 1400}
-                  height={chartMode === "split" ? 300 : 260}
-                  className="w-full h-full"
+                  width={effectiveChartMode === "split" ? 720 : 1400}
+                  height={effectiveChartMode === "split" ? 300 : 260}
+                  className="w-full h-full block"
                 />
                 <div className="absolute inset-y-1.5 right-2 flex flex-col justify-between items-end pointer-events-none text-[10px] font-mono text-muted/70 tabular-nums">
                   <span>+{displayedAccelScaleG.toFixed(1)}g</span>
@@ -556,14 +571,14 @@ export default function LabPage() {
             size="md"
           />
           <MetricReadout
-            label="SpO₂ (Est)"
+            label="SpO₂"
             value={liveSpO2 ? `${liveSpO2}%` : "—"}
             quality="good"
             isEstimate
             size="md"
           />
           <MetricReadout
-            label="Skin / Contact Temp"
+            label="Skin Temp"
             value={liveSkinTemp ? `${liveSkinTemp.toFixed(1)}°C` : "—"}
             trend="neutral"
             trendValue="TMP117 (not core)"

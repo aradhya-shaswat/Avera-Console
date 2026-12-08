@@ -130,7 +130,7 @@ export default function OnboardingPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || isSubmitting) return;
 
     if (!user) {
       router.replace("/login");
@@ -143,7 +143,7 @@ export default function OnboardingPage() {
 
     if (profile) {
       if (profile.onboardingCompleted) {
-        router.replace("/");
+        window.location.replace("/");
         return;
       }
       setFullName(profile.fullName || user.name || "");
@@ -160,7 +160,7 @@ export default function OnboardingPage() {
       setFullName(user.name || "");
       setAvatarUrl(user.image || "");
     }
-  }, [user, profile, isLoading, isGoogleAccount, router]);
+  }, [user, profile, isLoading, isSubmitting, isGoogleAccount, router]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -329,7 +329,7 @@ export default function OnboardingPage() {
         onboardingCompleted: true,
         onboardingStep: 3,
       });
-      router.replace("/");
+      window.location.replace("/");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to complete onboarding.");
       setIsSubmitting(false);
@@ -338,24 +338,24 @@ export default function OnboardingPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background select-none p-6">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background select-none p-6">
         <Spinner size="md" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background select-none p-4 sm:p-6">
-      <div className="w-full max-w-xl bg-surface border border-border-subtle p-8 md:p-10 shadow-sm rounded-lg space-y-8">
+    <div className="flex min-h-[100dvh] flex-col items-center bg-background select-none p-4 sm:p-6">
+      <div className="w-full max-w-xl my-auto bg-surface border border-border-subtle p-5 sm:p-8 md:p-10 shadow-sm rounded-lg space-y-6 sm:space-y-8">
         <div className="space-y-4">
-          <div className="flex items-center justify-between border-b border-border-subtle pb-4">
-            <div>
+          <div className="flex items-center justify-between gap-3 border-b border-border-subtle pb-4">
+            <div className="min-w-0">
               <span className="font-display text-2xl md:text-3xl tracking-tight text-foreground font-normal">
                 Onboarding
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {[
                 { num: 1, label: "Identity" },
                 { num: 2, label: "Biometrics" },
@@ -401,28 +401,28 @@ export default function OnboardingPage() {
         )}
 
         {step === 1 && (
-          <div className="space-y-6 animate-fade-in">
-            <div className="flex items-center gap-4 p-4 rounded bg-surface-raised/40 border border-border-subtle">
+          <div className="space-y-5 sm:space-y-6 animate-fade-in">
+            <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded bg-surface-raised/40 border border-border-subtle">
               {avatarUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={avatarUrl}
                   alt={fullName || "User"}
-                  className="h-14 w-14 rounded-full object-cover border border-border"
+                  className="h-11 w-11 sm:h-14 sm:w-14 rounded-full object-cover border border-border shrink-0"
                 />
               ) : (
-                <div className="h-14 w-14 rounded-full bg-surface-raised border border-border flex items-center justify-center text-muted">
-                  <User className="h-6 w-6" />
+                <div className="h-11 w-11 sm:h-14 sm:w-14 rounded-full bg-surface-raised border border-border flex items-center justify-center text-muted shrink-0">
+                  <User className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
               )}
-              <div className="flex-1 space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-muted uppercase tracking-wider">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[11px] sm:text-xs font-mono text-muted uppercase tracking-wider whitespace-nowrap">
                     Connected Account
                   </span>
                   <span
                     className={cn(
-                      "text-[10px] font-mono tracking-widest uppercase px-2 py-0.5 rounded border",
+                      "text-[10px] font-mono tracking-wider uppercase px-2 py-0.5 rounded border whitespace-nowrap shrink-0",
                       isEmailVerified || isGoogleAccount
                         ? "bg-quality-good/10 text-quality-good border-quality-good/30"
                         : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
@@ -435,33 +435,33 @@ export default function OnboardingPage() {
                       : "Verification Pending"}
                   </span>
                 </div>
-                <span className="text-sm font-sans text-foreground font-medium block">
+                <span className="text-sm font-sans text-foreground font-medium block break-all sm:truncate">
                   {user?.email}
                 </span>
               </div>
             </div>
 
             {!isEmailVerified && !isGoogleAccount ? (
-              <div className="p-4 rounded-lg bg-surface-raised/40 border border-border space-y-3.5">
+              <div className="p-3.5 sm:p-4 rounded-lg bg-surface-raised/40 border border-border space-y-3.5">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Mail className="h-4 w-4 text-foreground" />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Mail className="h-4 w-4 text-foreground shrink-0" />
                       <span className="text-xs font-mono uppercase tracking-wider text-foreground font-medium">
                         Email Verification
                       </span>
-                      <span className="text-[10px] font-mono tracking-widest uppercase px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                      <span className="text-[10px] font-mono tracking-widest uppercase px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 whitespace-nowrap">
                         Code Required
                       </span>
                     </div>
-                    <p className="text-xs text-muted font-sans leading-relaxed">
-                      A verification code was sent to <span className="font-mono text-foreground">{user?.email}</span>. Enter the code below to verify your account.
+                    <p className="text-xs text-muted font-sans leading-relaxed break-words">
+                      A verification code was sent to <span className="font-mono text-foreground break-all">{user?.email}</span>. Enter the code below to verify your account.
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2.5 pt-1">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     <div className="relative flex-1">
                       <input
                         type="text"
@@ -558,9 +558,9 @@ export default function OnboardingPage() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 mb-1.5">
                   <label className="block text-xs font-mono uppercase tracking-wider text-muted font-medium">
-                    Unique Handle / Username <span className="text-quality-poor">*</span>
+                    Unique Handle <span className="text-quality-poor">*</span>
                   </label>
                   {isCheckingUsername ? (
                     <span className="text-[11px] font-mono text-muted">Checking...</span>
@@ -652,69 +652,79 @@ export default function OnboardingPage() {
         )}
 
         {step === 3 && (
-          <div className="space-y-6 animate-fade-in">
+          <div className="space-y-5 sm:space-y-6 animate-fade-in">
             <div className="divide-y divide-border-subtle border border-border-subtle rounded overflow-hidden">
-              <div className="flex items-center justify-between p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
-                <div>
+              <div className="flex items-center justify-between gap-3 p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs font-mono text-muted block">Athlete</span>
-                  <span className="text-sm font-sans font-medium text-foreground">{fullName} (@{username})</span>
+                  <span className="text-sm font-sans font-medium text-foreground block truncate">
+                    {fullName} (@{username})
+                  </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs font-mono text-muted hover:text-foreground underline underline-offset-4 cursor-pointer active:scale-95 transition-all"
+                  className="shrink-0 text-xs font-mono text-muted hover:text-foreground underline underline-offset-4 cursor-pointer active:scale-95 transition-all"
                 >
                   Edit
                 </button>
               </div>
 
-              <div className="flex items-center justify-between p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
-                <div>
+              <div className="flex items-center justify-between gap-3 p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs font-mono text-muted block">Account Email</span>
-                  <span className="text-sm font-sans text-foreground">{user?.email}</span>
+                  <span className="text-sm font-sans text-foreground block truncate">
+                    {user?.email}
+                  </span>
                 </div>
-                <span className="text-[10px] font-mono tracking-widest uppercase px-2 py-0.5 rounded bg-quality-good/10 text-quality-good border border-quality-good/30 flex items-center gap-1">
-                  <Check className="h-2.5 w-2.5" /> Verified
+                <span className="shrink-0 whitespace-nowrap text-[10px] font-mono tracking-wider uppercase px-2 py-0.5 rounded bg-quality-good/10 text-quality-good border border-quality-good/30 flex items-center gap-1">
+                  <Check className="h-2.5 w-2.5 shrink-0" /> Verified
                 </span>
               </div>
 
-              <div className="flex items-center justify-between p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
-                <div>
+              <div className="flex items-center justify-between gap-3 p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs font-mono text-muted block">Age & Weight</span>
-                  <span className="text-sm font-mono text-foreground">{age} yrs · {weightKg} kg</span>
+                  <span className="text-sm font-mono text-foreground block truncate">
+                    {age} yrs · {weightKg} kg
+                  </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="text-xs font-mono text-muted hover:text-foreground underline underline-offset-4 cursor-pointer active:scale-95 transition-all"
+                  className="shrink-0 text-xs font-mono text-muted hover:text-foreground underline underline-offset-4 cursor-pointer active:scale-95 transition-all"
                 >
                   Edit
                 </button>
               </div>
 
-              <div className="flex items-center justify-between p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
-                <div>
+              <div className="flex items-center justify-between gap-3 p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs font-mono text-muted block">Max HR Ceiling</span>
-                  <span className="text-sm font-mono text-foreground">{maxHr} bpm</span>
+                  <span className="text-sm font-mono text-foreground block truncate">
+                    {maxHr} bpm
+                  </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="text-xs font-mono text-muted hover:text-foreground underline underline-offset-4 cursor-pointer active:scale-95 transition-all"
+                  className="shrink-0 text-xs font-mono text-muted hover:text-foreground underline underline-offset-4 cursor-pointer active:scale-95 transition-all"
                 >
                   Edit
                 </button>
               </div>
 
-              <div className="flex items-center justify-between p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
-                <div>
+              <div className="flex items-center justify-between gap-3 p-3.5 bg-surface-raised/20 hover:bg-surface-raised/40 transition-colors">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs font-mono text-muted block">Sleep Target</span>
-                  <span className="text-sm font-mono text-foreground">{sleepGoalHours.toFixed(1)} hours / night</span>
+                  <span className="text-sm font-mono text-foreground block truncate">
+                    {sleepGoalHours.toFixed(1)} hours / night
+                  </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="text-xs font-mono text-muted hover:text-foreground underline underline-offset-4 cursor-pointer active:scale-95 transition-all"
+                  className="shrink-0 text-xs font-mono text-muted hover:text-foreground underline underline-offset-4 cursor-pointer active:scale-95 transition-all"
                 >
                   Edit
                 </button>
@@ -723,13 +733,13 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-4 border-t border-border-subtle">
+        <div className="flex items-center justify-between gap-3 pt-4 border-t border-border-subtle">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep(step - 1)}
               disabled={isSubmitting}
-              className="flex items-center gap-2 px-4 py-2.5 rounded border border-border text-xs font-mono uppercase tracking-wider text-muted hover:text-foreground hover:bg-surface-raised active:scale-[0.97] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded border border-border text-xs font-mono uppercase tracking-wider text-muted hover:text-foreground hover:bg-surface-raised active:scale-[0.97] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back
             </button>
@@ -742,7 +752,7 @@ export default function OnboardingPage() {
               type="button"
               onClick={handleNextStep}
               disabled={isSubmitting}
-              className="flex items-center gap-2 px-6 py-2.5 rounded bg-foreground text-background text-xs font-mono uppercase tracking-wider hover:opacity-90 active:scale-[0.97] shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+              className="flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded bg-foreground text-background text-xs font-mono uppercase tracking-wider hover:opacity-90 active:scale-[0.97] shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed font-medium whitespace-nowrap shrink-0"
             >
               {isSubmitting ? (
                 <>
@@ -760,7 +770,7 @@ export default function OnboardingPage() {
               type="button"
               onClick={handleComplete}
               disabled={isSubmitting}
-              className="flex items-center gap-2 px-7 py-2.5 rounded bg-foreground text-background text-xs font-mono uppercase tracking-wider hover:opacity-90 active:scale-[0.97] shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+              className="flex items-center gap-2 px-5 sm:px-7 py-2.5 rounded bg-foreground text-background text-xs font-mono uppercase tracking-wider hover:opacity-90 active:scale-[0.97] shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed font-medium whitespace-nowrap shrink-0"
             >
               {isSubmitting ? (
                 <>

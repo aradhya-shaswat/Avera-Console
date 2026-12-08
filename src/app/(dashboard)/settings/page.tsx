@@ -592,61 +592,69 @@ export default function SettingsPage() {
                 )}
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle">
-                    <div>
+                  <div className="flex items-center justify-between gap-3 py-2.5 border-b border-border-subtle">
+                    <div className="min-w-0 flex-1">
                       <span className="text-sm font-mono text-foreground block font-medium">Chronological Age</span>
                       <span className="text-xs text-muted">Primary variable in heart-rate reserve equations.</span>
                     </div>
-                    <NumberStepper
-                      value={age}
-                      onChange={setAge}
-                      min={12}
-                      max={110}
-                      unit="yr"
-                    />
+                    <div className="shrink-0">
+                      <NumberStepper
+                        value={age}
+                        onChange={setAge}
+                        min={12}
+                        max={110}
+                        unit="yr"
+                      />
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle">
-                    <div>
+                  <div className="flex items-center justify-between gap-3 py-2.5 border-b border-border-subtle">
+                    <div className="min-w-0 flex-1">
                       <span className="text-sm font-mono text-foreground block font-medium">Body Mass</span>
                       <span className="text-xs text-muted">Used for normalized power and work estimates.</span>
                     </div>
-                    <NumberStepper
-                      value={weight}
-                      onChange={setWeight}
-                      min={30}
-                      max={300}
-                      unit="kg"
-                    />
+                    <div className="shrink-0">
+                      <NumberStepper
+                        value={weight}
+                        onChange={setWeight}
+                        min={30}
+                        max={300}
+                        unit="kg"
+                      />
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle">
-                    <div>
+                  <div className="flex items-center justify-between gap-3 py-2.5 border-b border-border-subtle">
+                    <div className="min-w-0 flex-1">
                       <span className="text-sm font-mono text-foreground block font-medium">Max Heart Rate</span>
                       <span className="text-xs text-muted">Ceiling reference for strain zone limits.</span>
                     </div>
-                    <NumberStepper
-                      value={maxHr}
-                      onChange={setMaxHr}
-                      min={100}
-                      max={240}
-                      unit="bpm"
-                    />
+                    <div className="shrink-0">
+                      <NumberStepper
+                        value={maxHr}
+                        onChange={setMaxHr}
+                        min={100}
+                        max={240}
+                        unit="bpm"
+                      />
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between py-2.5 border-b border-border-subtle">
-                    <div>
+                  <div className="flex items-center justify-between gap-3 py-2.5 border-b border-border-subtle">
+                    <div className="min-w-0 flex-1">
                       <span className="text-sm font-mono text-foreground block font-medium">Sleep Goal</span>
                       <span className="text-xs text-muted">Nightly restorative sleep target.</span>
                     </div>
-                    <NumberStepper
-                      value={sleepGoal}
-                      onChange={setSleepGoal}
-                      min={4.0}
-                      max={14.0}
-                      step={0.5}
-                      unit="h"
-                    />
+                    <div className="shrink-0">
+                      <NumberStepper
+                        value={sleepGoal}
+                        onChange={setSleepGoal}
+                        min={4.0}
+                        max={14.0}
+                        step={0.5}
+                        unit="h"
+                      />
+                    </div>
                   </div>
 
                   <div className="pt-4 flex items-center gap-3">
@@ -675,12 +683,12 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between py-4 border-b border-border-subtle">
-                    <div>
+                  <div className="flex items-center justify-between gap-3 py-4 border-b border-border-subtle">
+                    <div className="min-w-0 flex-1">
                       <span className="text-sm font-mono text-foreground block font-medium">Color Theme</span>
                       <span className="text-xs text-muted">Bone Light or Deep Graphite.</span>
                     </div>
-                    <div className="flex items-center gap-1.5 border border-border p-1 rounded">
+                    <div className="flex items-center gap-1.5 border border-border p-1 rounded shrink-0">
                       <button
                         onClick={() => {
                           setDarkMode(false);
@@ -740,7 +748,7 @@ export default function SettingsPage() {
                       value={exportStats ? `${exportStats.totalExportedRecords}` : "Unavailable"}
                     />
                     <MetricRow
-                      label="Heart Rate / SpO₂ / Temp"
+                      label="Biometrics"
                       value={
                         exportStats
                           ? `${exportStats.recordCounts.heartRate} HR · ${exportStats.recordCounts.spO2} SpO₂ · ${exportStats.recordCounts.skinTemperature} Temp`
@@ -748,10 +756,10 @@ export default function SettingsPage() {
                       }
                     />
                     <MetricRow
-                      label="Daily Summaries & Sessions"
+                      label="Summaries"
                       value={
                         exportStats
-                          ? `${exportStats.recordCounts.dailySummaries} Summaries · ${exportStats.recordCounts.sleepSessions} Sleep · ${exportStats.recordCounts.activitySessions} Activity`
+                          ? `${exportStats.recordCounts.dailySummaries} Daily · ${exportStats.recordCounts.sleepSessions} Sleep · ${exportStats.recordCounts.activitySessions} Activity`
                           : "Unavailable"
                       }
                     />
@@ -775,7 +783,7 @@ export default function SettingsPage() {
                     <span>Include simulator-originated records (explicitly tagged as simulator)</span>
                   </label>
 
-                  <div className="pt-2 flex items-center gap-3">
+                  <div className="pt-2 flex items-center gap-3 flex-wrap">
                     <button
                       onClick={handleExportJson}
                       className="text-xs font-mono uppercase tracking-wider px-4 py-2 rounded bg-foreground text-background hover:opacity-90 transition-opacity"

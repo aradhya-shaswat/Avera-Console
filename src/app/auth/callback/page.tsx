@@ -1,13 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { Spinner } from "@/components/ui/spinner";
 
 export default function AuthCallbackPage() {
-  const router = useRouter();
-
   useEffect(() => {
     let active = true;
 
@@ -20,19 +17,27 @@ export default function AuthCallbackPage() {
           const sessionRes = await authClient.getSession();
           if (sessionRes?.data?.user) {
             try {
-              const res = await fetch("/api/profile");
+              const res = await fetch("/api/profile", { cache: "no-store" });
+              const redirectedToLogin =
+                res.redirected && new URL(res.url, window.location.origin).pathname === "/login";
+              if (res.status === 401 || redirectedToLogin) {
+                await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+                continue;
+              }
               if (res.ok) {
                 const data = await res.json();
                 if (data.profile?.onboardingCompleted) {
-                  router.replace("/");
+                  window.location.replace("/");
                   return;
                 }
+                window.location.replace("/onboarding");
+                return;
               }
             } catch {
               // Ignore profile fetch failure and route to onboarding
             }
 
-            router.replace("/onboarding");
+            window.location.replace("/onboarding");
             return;
           }
         } catch {
@@ -43,7 +48,7 @@ export default function AuthCallbackPage() {
       }
 
       if (active) {
-        router.replace("/login?error=session_missing");
+        window.location.replace("/login?error=session_missing");
       }
     }
 
@@ -52,7 +57,7 @@ export default function AuthCallbackPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, []);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background select-none p-6 text-center">

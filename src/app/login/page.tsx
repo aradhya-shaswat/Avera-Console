@@ -32,10 +32,10 @@ function LoginForm() {
   const queryError = searchParams.get("error");
 
   useEffect(() => {
-    if (session?.user) {
+    if (session?.user && !queryError && !showOtpStep) {
       router.replace("/auth/callback");
     }
-  }, [session, router]);
+  }, [session, queryError, showOtpStep, router]);
 
   useEffect(() => {
     if (queryError) {
@@ -200,17 +200,17 @@ function LoginForm() {
     }
   }
 
-  if (session?.user) {
+  if (session?.user && !queryError && !showOtpStep) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background select-none p-6">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background select-none p-6">
         <Spinner size="md" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background select-none p-4 sm:p-6">
-      <div className="w-full max-w-md bg-surface border border-border-subtle p-8 md:p-10 shadow-sm rounded-lg space-y-7">
+    <div className="flex min-h-[100dvh] flex-col items-center bg-background select-none p-4 sm:p-6">
+      <div className="w-full max-w-md my-auto bg-surface border border-border-subtle p-5 sm:p-8 md:p-10 shadow-sm rounded-lg space-y-6 sm:space-y-7">
         <div className="text-center space-y-2">
           <span className="font-display text-4xl md:text-5xl tracking-tight text-foreground font-normal block">
             AVERA
