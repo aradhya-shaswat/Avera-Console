@@ -42,9 +42,9 @@ export class WifiAdapter implements DeviceAdapter {
 
   async connect(): Promise<void> {
     this.emit({ type: "connection_state", data: "connecting" });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
       const res = await fetch(`${this.baseUrl}/api/v2/status`, {
         signal: controller.signal,
       });
@@ -76,16 +76,25 @@ export class WifiAdapter implements DeviceAdapter {
       this.connected = true;
       this.emit({ type: "connection_state", data: "connected" });
     } catch (error) {
+      clearTimeout(timeout);
       this.connected = false;
+      const isAbort =
+        error instanceof Error &&
+        (error.name === "AbortError" || /aborted/i.test(error.message));
+      const message = isAbort
+        ? `Timed out connecting to ${this.baseUrl} after 10s. Allow browser Local Network access if prompted and confirm you are on an HTTP origin on the same LAN.`
+        : error instanceof Error
+        ? error.message
+        : "Failed to connect to Wi-Fi device";
+      const surfacedError = isAbort ? new Error(message) : error;
       this.emit({
         type: "error",
         data: {
-          message:
-            error instanceof Error ? error.message : "Failed to connect to Wi-Fi device",
+          message,
         },
       });
       this.emit({ type: "connection_state", data: "error" });
-      throw error;
+      throw surfacedError;
     }
   }
 
