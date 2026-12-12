@@ -76,6 +76,25 @@ describe("PPG Peak Detection Pipeline", () => {
     }
   });
 
+  it("does not double-count a prominent dicrotic notch at resting HR (~60 bpm)", () => {
+    const sampleRate = 50;
+    const totalSamples = sampleRate * 8;
+    const baseTime = Date.now();
+    const timestamps = Array.from({ length: totalSamples }, (_, i) => baseTime + i * 20);
+
+    // 60 bpm (1 Hz) with a pronounced dicrotic peak ~380 ms after systole (~55% amplitude)
+    const rawIr = Array.from({ length: totalSamples }, (_, i) => {
+      const cyclePos = (i % sampleRate) / sampleRate; // 0..1 s
+      const systolic = Math.exp(-Math.pow((cyclePos - 0.20) / 0.06, 2));
+      const dicrotic = 0.55 * Math.exp(-Math.pow((cyclePos - 0.58) / 0.07, 2));
+      return 85000 + (systolic + dicrotic) * 2000;
+    });
+
+    const result = processPpgPipeline(rawIr, timestamps, sampleRate);
+    expect(result.estimatedBpm).toBeGreaterThanOrEqual(57);
+    expect(result.estimatedBpm).toBeLessThanOrEqual(63);
+  });
+
   it("extracts ~120 bpm pulse rate from 2 Hz synthetic exercise pulse train", () => {
     const sampleRate = 100;
     const totalSamples = 500;

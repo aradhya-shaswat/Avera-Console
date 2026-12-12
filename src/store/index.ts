@@ -310,6 +310,8 @@ export const useMetricsStore = create<MetricsStore>((set) => ({
     }),
 }));
 
+export const THEME_STORAGE_KEY = "avera_theme";
+
 interface UIStore {
   sidebarCollapsed: boolean;
   darkMode: boolean;
@@ -322,6 +324,18 @@ export const useUIStore = create<UIStore>((set) => ({
   sidebarCollapsed: false,
   darkMode: false,
   setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
-  setDarkMode: (darkMode) => set({ darkMode }),
+  setDarkMode: (darkMode) => {
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", darkMode);
+    }
+    if (typeof localStorage !== "undefined") {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, darkMode ? "dark" : "light");
+      } catch {
+        // Ignore storage quota/security errors
+      }
+    }
+    set({ darkMode });
+  },
   toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
 }));

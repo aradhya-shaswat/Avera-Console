@@ -7,11 +7,16 @@ export type QualityAssessment = {
 };
 
 const SATURATED_16BIT_RAIL = 65530;
+const SATURATED_18BIT_RAIL = 258000;
 
-function hasPlateauClipping(values: number[], max: number): boolean {
+function hasPlateauClipping(
+  values: number[],
+  max: number,
+  saturatedRail: number = SATURATED_16BIT_RAIL
+): boolean {
   if (max <= 0 || values.length === 0) return false;
 
-  const saturatedCount = values.filter((v) => v >= SATURATED_16BIT_RAIL).length;
+  const saturatedCount = values.filter((v) => v >= saturatedRail).length;
   if (saturatedCount / values.length > 0.05) {
     return true;
   }
@@ -80,7 +85,12 @@ export function assessPpgQuality(samples: PpgSample[]): QualityAssessment {
     };
   }
 
-  const clipping = hasPlateauClipping(signalValues, max);
+  const hasGreenChannel = samples.some((s) => s.green > 0);
+  const clipping = hasPlateauClipping(
+    signalValues,
+    max,
+    hasGreenChannel ? SATURATED_16BIT_RAIL : SATURATED_18BIT_RAIL
+  );
 
   if (range === 0 || (mean > 10 && range / mean < 1e-4)) {
     const reasons = clipping

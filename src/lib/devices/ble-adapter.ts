@@ -179,7 +179,12 @@ export function decodeBleHeartRate(
   if (view.byteLength >= 4) {
     const quality = mapQualityEnumV2(view.getUint8(2));
     const flags = view.getUint8(3);
-    const valid = (flags & 0x01) !== 0 && bpm >= 20 && bpm <= 300;
+    const valid =
+      (flags & 0x01) !== 0 &&
+      bpm >= 20 &&
+      bpm <= 300 &&
+      quality !== "poor" &&
+      quality !== "invalid";
     const fingerDetected = (flags & 0x02) !== 0;
 
     if (!valid) {

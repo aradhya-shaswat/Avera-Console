@@ -72,7 +72,24 @@ describe("assessPpgQuality", () => {
       sampleRateHz: 50,
     }));
     const result = assessPpgQuality(irOnly);
+    expect(result.reasons).not.toContain("Signal clipping detected");
     expect(["excellent", "good"]).toContain(result.quality);
+  });
+
+  it("detects 18-bit MAX30102 rail clipping above 258000", () => {
+    const saturatedIr: PpgSample[] = Array.from({ length: 50 }, (_, i) => ({
+      id: crypto.randomUUID(),
+      timestamp: Date.now() + i * 20,
+      deviceId: "AVERA-V2-1ADA",
+      source: "ble",
+      green: 0,
+      red: 120000,
+      infrared: 262143,
+      sampleRateHz: 50,
+    }));
+    const result = assessPpgQuality(saturatedIr);
+    expect(result.reasons).toContain("Signal clipping detected");
+    expect(result.quality).toBe("invalid");
   });
 });
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins, Red_Hat_Mono } from "next/font/google";
+import { ThemeSync } from "@/components/layout/theme-sync";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -31,7 +32,15 @@ export default function RootLayout({
       className={`${poppins.variable} ${redHatMono.variable} h-full`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("avera_theme")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="h-full bg-background text-foreground antialiased font-sans">
+        <ThemeSync />
         {children}
       </body>
     </html>

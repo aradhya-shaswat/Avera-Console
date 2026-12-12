@@ -39,6 +39,22 @@ describe("computeRestingHr", () => {
     const records = [0, 15, 20, 300, 400].map(makeRecord);
     expect(computeRestingHr(records)).toBeNull();
   });
+
+  it("excludes poor and invalid quality records from resting HR", () => {
+    const clean = [58, 60, 62, 61, 59].map((bpm) => ({
+      ...makeRecord(bpm),
+      quality: "good" as const,
+    }));
+    const poorSpikes = [35, 130, 145].map((bpm) => ({
+      ...makeRecord(bpm),
+      quality: "poor" as const,
+    }));
+    const invalidSpikes = [30, 180].map((bpm) => ({
+      ...makeRecord(bpm),
+      quality: "invalid" as const,
+    }));
+    expect(computeRestingHr([...clean, ...poorSpikes, ...invalidSpikes])).toBe(58);
+  });
 });
 
 describe("computeMeanHr", () => {

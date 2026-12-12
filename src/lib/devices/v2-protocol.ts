@@ -196,7 +196,14 @@ export function mapV2TelemetryToEvents(
   const fingerDetected = payload.sensors.ppg?.finger_detected ?? hr.valid;
   const hrQuality: SignalQuality = hr.quality ?? (hr.valid ? "good" : "invalid");
 
-  if (hr.valid && hr.value !== null && hr.value >= 20 && hr.value <= 300) {
+  if (
+    hr.valid &&
+    hr.value !== null &&
+    hr.value >= 20 &&
+    hr.value <= 300 &&
+    hrQuality !== "poor" &&
+    hrQuality !== "invalid"
+  ) {
     events.push({
       type: "heart_rate",
       data: {
@@ -219,7 +226,7 @@ export function mapV2TelemetryToEvents(
           source,
           intervalMs: Math.round(hr.ppi_ms),
           rrIntervalMs: Math.round(hr.ppi_ms),
-          artifactFlag: hrQuality === "poor" || hrQuality === "invalid",
+          artifactFlag: false,
         },
       });
     }

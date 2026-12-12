@@ -8,7 +8,13 @@ const ARTIFACT_THRESHOLD_RATIO = 0.25;
 
 export function computeRestingHr(records: HeartRateRecord[]): number | null {
   const valid = records
-    .filter((r) => r.bpm >= MIN_VALID_BPM && r.bpm <= MAX_VALID_BPM)
+    .filter(
+      (r) =>
+        r.bpm >= MIN_VALID_BPM &&
+        r.bpm <= MAX_VALID_BPM &&
+        r.quality !== "poor" &&
+        r.quality !== "invalid"
+    )
     .map((r) => r.bpm)
     .sort((a, b) => a - b);
 

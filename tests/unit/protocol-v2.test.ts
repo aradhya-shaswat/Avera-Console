@@ -120,6 +120,15 @@ describe("BLE Binary Protocol v2 Decoders", () => {
     expect(hrRes.quality).toBe("poor");
     expect(hrRes.record).toBeUndefined();
 
+    // Even if valid=1 flag is set, poor-quality HR packets must be rejected
+    hrView.setUint8(0, 128);
+    hrView.setUint8(1, 30);
+    hrView.setUint8(2, 1); // QUALITY_POOR
+    hrView.setUint8(3, 0x03); // valid=1, finger=1
+    const poorHrRes = decodeBleHeartRate(hrView, "AVERA-V2-1AD8");
+    expect(poorHrRes.valid).toBe(false);
+    expect(poorHrRes.record).toBeUndefined();
+
     const spo2Buf = new ArrayBuffer(6);
     const spo2View = new DataView(spo2Buf);
     spo2View.setUint8(0, 0);

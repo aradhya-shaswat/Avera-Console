@@ -105,16 +105,21 @@ export function detectPpgPeaks(
 
   const maxLocal = Math.max(...filtered);
   if (!Number.isFinite(maxLocal) || maxLocal <= 0) return [];
-  let threshold = Math.max(10, maxLocal * 0.4);
-
+  let threshold = Math.max(10, maxLocal * 0.45);
   let lastPeakIndex = -refractorySamples;
+  let lastPeakAmplitude = 0;
+  let armed = true;
 
   for (let i = 1; i < filtered.length - 1; i++) {
     const prev = filtered[i - 1];
     const curr = filtered[i];
     const next = filtered[i + 1];
 
-    if (curr > prev && curr >= next && curr > threshold) {
+    if (!armed && curr <= Math.max(0, lastPeakAmplitude * 0.15)) {
+      armed = true;
+    }
+
+    if (armed && curr > prev && curr >= next && curr > threshold) {
       if (i - lastPeakIndex >= refractorySamples) {
         const peakTime = timestamps[i] ?? (timestamps[0] + (i / sampleRateHz) * 1000);
         const ppiMs =
@@ -122,15 +127,24 @@ export function detectPpgPeaks(
             ? Math.round(peakTime - peaks[peaks.length - 1].timestamp)
             : undefined;
 
-        peaks.push({
-          index: i,
-          timestamp: peakTime,
-          amplitude: curr,
-          ppiMs,
-        });
+        const isDicrotic =
+          ppiMs !== undefined &&
+          ppiMs <= 550 &&
+          curr < lastPeakAmplitude * 0.72;
 
-        lastPeakIndex = i;
-        threshold = threshold * 0.7 + curr * 0.3 * 0.5;
+        if (!isDicrotic) {
+          peaks.push({
+            index: i,
+            timestamp: peakTime,
+            amplitude: curr,
+            ppiMs,
+          });
+
+          lastPeakIndex = i;
+          lastPeakAmplitude = curr;
+          armed = false;
+          threshold = Math.max(10, threshold * 0.7 + curr * 0.3 * 0.5);
+        }
       }
     }
   }
